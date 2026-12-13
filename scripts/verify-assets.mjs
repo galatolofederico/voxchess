@@ -6,14 +6,16 @@ import {
   readAudioAssets,
   vadAssets,
 } from "./asset-inventory.mjs";
-import { asrAssetPaths } from "./prepare-asr.mjs";
+import { voskAssetPaths } from "./prepare-vosk.mjs";
 
 export async function runtimeInventory(root) {
   const groups = await Promise.all([
     ...languages.map((language) => readAudioAssets(root, language)),
     Promise.all(engineAssets.map((path) => inspectAsset(root, path, "engine"))),
     Promise.all(vadAssets.map((path) => inspectAsset(root, path, "model"))),
-    Promise.all(asrAssetPaths.map((path) => inspectAsset(root, path, "model"))),
+    Promise.all(
+      voskAssetPaths.map((path) => inspectAsset(root, path, "model")),
+    ),
   ]);
   return groups
     .flat()

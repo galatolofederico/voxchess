@@ -41,8 +41,8 @@ await Promise.all([
 ]);
 if (process.argv.includes("--native-only")) process.exit(0);
 
-const { prepareAsrAssets } = await import("./prepare-asr.mjs");
-await prepareAsrAssets();
+const { prepareVoskAssets } = await import("./prepare-vosk.mjs");
+await prepareVoskAssets();
 
 const args = process.argv.slice(2);
 if (!args.includes("--skip-audio")) {
