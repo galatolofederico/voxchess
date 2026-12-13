@@ -100,7 +100,7 @@ class VoskWorker {
       {
         action: "load",
         wasmUrl: assetUrl("runtime/asr-vosk/vosk.wasm"),
-        modelUrl: assetUrl(`models/vosk/${language}.tar.gz`),
+        modelUrl: assetUrl(`models/vosk/${language}.bin`),
       },
       (message) => message.event === "load",
       180_000,

@@ -8,6 +8,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
+import { createGunzip } from "node:zlib";
 
 const execute = promisify(execFile);
 const packageUrl =
@@ -24,18 +25,18 @@ const models = {
   en: {
     id: "vosk-model-small-en-us-0.15",
     source: "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498",
-    packed: "62d85288c276ee3d9f5371f955ea4efa6891bfeded052e27ef529e1f92d5e369",
+    tar: "545660a4816a82391cdfc9b29e9b4570873cf358ffe60b9f5688c24f56c2f894",
   },
   it: {
     id: "vosk-model-small-it-0.22",
     source: "9ec65e75861d1c6c2e457cccd932705340dcdf233f5b239f00733b4de0bf3267",
-    packed: "d4279bab33b6b83964a7c2f83a0cd358d45b69fa6423d86323eda8c8ffd4f650",
+    tar: "35273b809ef29144209bc1158d5739a5ae92134a86882675481d06f2d0714ba7",
   },
 };
 
 export const voskAssetPaths = [
   ...Object.keys(runtime).map((name) => `runtime/asr-vosk/${name}`),
-  ...Object.keys(models).map((language) => `models/vosk/${language}.tar.gz`),
+  ...Object.keys(models).map((language) => `models/vosk/${language}.bin`),
 ];
 
 async function matches(path, expected) {
@@ -44,6 +45,25 @@ async function matches(path, expected) {
     for await (const chunk of createReadStream(path)) hash.update(chunk);
   } catch (error) {
     if (error.code === "ENOENT") return false;
+    throw error;
+  }
+  return hash.digest("hex") === expected;
+}
+
+async function matchesArchive(path, expected) {
+  const hash = createHash("sha256");
+  try {
+    await pipeline(createReadStream(path), createGunzip(), async (source) => {
+      for await (const chunk of source) hash.update(chunk);
+    });
+  } catch (error) {
+    if (
+      error.code === "ENOENT" ||
+      error.code === "Z_DATA_ERROR" ||
+      error.code === "Z_BUF_ERROR"
+    ) {
+      return false;
+    }
     throw error;
   }
   return hash.digest("hex") === expected;
@@ -59,8 +79,8 @@ async function download(url, path, hash) {
     throw new Error(`Vosk download checksum mismatch for ${url}`);
 }
 
-async function publish(source, path, expected) {
-  if (!(await matches(source, expected)))
+async function publish(source, path, expected, verify = matches) {
+  if (!(await verify(source, expected)))
     throw new Error(`Vosk asset checksum mismatch for ${path}`);
   const partial = `${path}.${randomUUID()}.partial`;
   await mkdir(dirname(path), { recursive: true });
@@ -111,8 +131,9 @@ export async function prepareVoskAssets(
     }
 
     for (const [language, model] of Object.entries(models)) {
-      const path = join(modelDirectory, `${language}.tar.gz`);
-      if (await matches(path, model.packed)) continue;
+      // Keep compressed model bytes intact across hosts that mark .gz as transfer encoding.
+      const path = join(modelDirectory, `${language}.bin`);
+      if (await matchesArchive(path, model.tar)) continue;
       const archive = join(temporary, `${language}.zip`);
       const packed = join(temporary, `${language}.tar.gz`);
       await download(
@@ -125,7 +146,7 @@ export async function prepareVoskAssets(
         archive,
         packed,
       ]);
-      await publish(packed, path, model.packed);
+      await publish(packed, path, model.tar, matchesArchive);
     }
   } finally {
     await rm(temporary, { recursive: true, force: true });
