@@ -1,16 +1,8 @@
 import { Chess } from "chess.js";
 import { memo } from "react";
-import type { ChessMove, Color, Language, Piece, Square } from "../contracts";
+import type { ChessMove, Color, Language, Square } from "../contracts";
+import { pieceArtwork } from "./piece-artwork";
 import { copy, pieces } from "./i18n";
-
-const glyph: Record<Piece, string> = {
-  p: "♟",
-  n: "♞",
-  b: "♝",
-  r: "♜",
-  q: "♛",
-  k: "♚",
-};
 
 export function boardRows(fen: string, side: Color) {
   const ranks = new Chess(fen).board();
@@ -69,11 +61,12 @@ export const Board = memo(function Board({
                   )}
                   {piece && (
                     <span
-                      className={`vx-piece vx-piece-${piece.color}`}
+                      className="vx-piece"
                       aria-hidden="true"
-                    >
-                      {glyph[piece.type]}
-                    </span>
+                      dangerouslySetInnerHTML={{
+                        __html: pieceArtwork[piece.color][piece.type],
+                      }}
+                    />
                   )}
                 </td>
               );
