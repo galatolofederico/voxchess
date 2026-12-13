@@ -32,6 +32,8 @@ let snapshot: OfflineSnapshot = {
 };
 let registration: Promise<ServiceWorkerRegistration> | undefined;
 let listening = false;
+let developmentCleanup: Promise<void> | undefined;
+const devReloadKey = "voxchess:dev-service-worker-reset";
 const listeners = new Set<() => void>();
 
 export function getOfflineSnapshot(): OfflineSnapshot {
@@ -120,8 +122,61 @@ export function initializeOffline(): void {
   startOffline();
 }
 
+/**
+ * A production preview served on the same origin can leave its service worker
+ * behind when the origin later runs `vite`. That worker then serves stale
+ * shell and engine files, which makes development fail in confusing ways.
+ * Remove it, and reload once so the current page stops being controlled.
+ */
+async function clearDevelopmentServiceWorker(): Promise<void> {
+  if (!("serviceWorker" in navigator)) return;
+  const controlled = Boolean(navigator.serviceWorker.controller);
+  let removed = false;
+  try {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    const results = await Promise.all(
+      registrations.map((candidate) => candidate.unregister()),
+    );
+    removed = results.some(Boolean);
+  } catch {
+    // Development cleanup is best-effort.
+  }
+  if (removed && "caches" in window) {
+    try {
+      const names = await caches.keys();
+      await Promise.all(names.map((name) => caches.delete(name)));
+    } catch {
+      // Stale caches must not break development.
+    }
+  }
+  if (controlled) {
+    try {
+      if (!sessionStorage.getItem(devReloadKey)) {
+        sessionStorage.setItem(devReloadKey, "1");
+        location.reload();
+        return;
+      }
+    } catch {
+      // Private browsing can reject sessionStorage; do not reload in a loop.
+    }
+  } else {
+    try {
+      sessionStorage.removeItem(devReloadKey);
+    } catch {
+      // Ignore unavailable sessionStorage.
+    }
+  }
+}
+
 function startOffline(): void {
-  if (import.meta.env.DEV || !("serviceWorker" in navigator)) {
+  if (import.meta.env.DEV) {
+    update({ state: "unavailable" });
+    developmentCleanup ??= clearDevelopmentServiceWorker().catch(
+      () => undefined,
+    );
+    return;
+  }
+  if (!("serviceWorker" in navigator)) {
     update({ state: "unavailable" });
     return;
   }
