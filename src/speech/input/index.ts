@@ -35,9 +35,12 @@ interface Recording {
   chunks: Float32Array[];
   samples: number;
   timeout: ReturnType<typeof setTimeout>;
+  releasing?: true;
 }
 
 const recordingTailMs = 30;
+const maxUtteranceMs = (maxSamples / sampleRate) * 1000;
+const vadFrameMs = (frameSize / sampleRate) * 1000;
 const minPushSamples = 0.1 * sampleRate;
 const workletName = "vad-helper-worklet";
 const maxFrameQueue = 32;
@@ -47,6 +50,7 @@ function abortError(): DOMException {
 }
 
 export class BrowserMicrophone implements MicrophoneInput {
+  private readonly assets = new AbortController();
   private context?: AudioContext;
   private stream?: MediaStream;
   private source?: MediaStreamAudioSourceNode;
@@ -85,6 +89,8 @@ export class BrowserMicrophone implements MicrophoneInput {
     // Create and resume before the first await so the Start button grants audio activation.
     const context = new AudioContext();
     this.context = context;
+    context.addEventListener("statechange", this.checkContext);
+    document.addEventListener("visibilitychange", this.resumeVisibleContext);
     const contextRunning = context.resume();
     const streamRequest = devices
       .getUserMedia({
@@ -130,7 +136,7 @@ export class BrowserMicrophone implements MicrophoneInput {
   }
 
   private async prepareVad(baseUrl: string): Promise<void> {
-    const detector = await createDetector(baseUrl);
+    const detector = await createDetector(baseUrl, this.assets.signal);
     if (this.disposed) {
       await detector.model.dispose();
       throw abortError();
@@ -146,6 +152,30 @@ export class BrowserMicrophone implements MicrophoneInput {
         .some((track) => track.readyState === "live")
     ) {
       this.fail(new Error("The microphone was disconnected"));
+    }
+  };
+
+  private readonly checkContext = (): void => {
+    if (!this.listening || this.disposed) return;
+    if (this.context?.state !== "running") {
+      this.closeCapture();
+      this.clearRecording();
+      this.options.onLevel(0);
+      this.options.onEvent("microphone_suspended");
+    } else if (this.detector && !this.capture) {
+      this.listening = false;
+      void this.resume().catch((error: unknown) => this.fail(error));
+    }
+  };
+
+  private readonly resumeVisibleContext = (): void => {
+    if (
+      document.visibilityState === "visible" &&
+      this.listening &&
+      !this.disposed &&
+      this.context?.state !== "running"
+    ) {
+      void this.context?.resume().catch((error: unknown) => this.fail(error));
     }
   };
 
@@ -276,7 +306,8 @@ export class BrowserMicrophone implements MicrophoneInput {
       if (this.suppressSpeech) {
         const { isSpeech } = await detector.model.predict(frame.samples);
         if (this.capture?.node !== node) break;
-        this.silentMs = isSpeech < silenceThreshold ? this.silentMs + 32 : 0;
+        this.silentMs =
+          isSpeech < silenceThreshold ? this.silentMs + vadFrameMs : 0;
         if (this.silentMs >= endpointMs) {
           this.suppressSpeech = false;
           this.silentMs = 0;
@@ -342,7 +373,10 @@ export class BrowserMicrophone implements MicrophoneInput {
     const recording: Recording = {
       samples: 0,
       chunks: [],
-      timeout: setTimeout(() => this.finishRecording(recording), 8000),
+      timeout: setTimeout(
+        () => this.finishRecording(recording),
+        maxUtteranceMs,
+      ),
     };
     this.recording = recording;
     try {
@@ -410,6 +444,9 @@ export class BrowserMicrophone implements MicrophoneInput {
     this.source?.disconnect();
     this.source = undefined;
     this.stream = undefined;
+    this.assets.abort();
+    this.context?.removeEventListener("statechange", this.checkContext);
+    document.removeEventListener("visibilitychange", this.resumeVisibleContext);
     if (this.context && this.context.state !== "closed") {
       void this.context.close().catch(() => undefined);
     }

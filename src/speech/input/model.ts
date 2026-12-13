@@ -55,11 +55,13 @@ class SileroModel {
   }
 }
 
-export async function createDetector(baseUrl: string) {
+export async function createDetector(baseUrl: string, signal: AbortSignal) {
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.proxy = false;
   ort.env.wasm.wasmPaths = baseUrl;
-  const response = await fetch(new URL("silero_vad_v5.onnx", baseUrl));
+  const response = await fetch(new URL("silero_vad_v5.onnx", baseUrl), {
+    signal,
+  });
   if (!response.ok)
     throw new Error(`Silero VAD could not load (HTTP ${response.status})`);
   const model = new SileroModel(
