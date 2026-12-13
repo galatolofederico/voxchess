@@ -1,0 +1,91 @@
+import { readFile } from "node:fs/promises";
+import type { Download } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+test("plays, hides the digital board, repeats, and exports PGN", async ({
+  page,
+}) => {
+  const unrelatedRequests: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (
+      url.protocol.startsWith("http") &&
+      url.origin !== "http://localhost:4173"
+    ) {
+      unrelatedRequests.push(url.href);
+    }
+  });
+  await page.goto("./");
+  await page.getByLabel("Input mode").selectOption("text");
+  await page.getByRole("button", { name: "Start game" }).click();
+  const status = page.getByTestId("session-status");
+  await expect(status).toHaveAttribute("data-state", "listening", {
+    timeout: 20_000,
+  });
+  await page.getByLabel("Text command").fill("pawn to e4");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByTestId("move-history")).toContainText("e4");
+  await expect(page.getByTestId("latest-announcement")).toContainText(
+    /from [a-h][1-8]/,
+  );
+  await expect(status).toHaveAttribute("data-state", "listening", {
+    timeout: 15_000,
+  });
+  await page.getByRole("button", { name: "Physical board" }).click();
+  await page.getByRole("button", { name: "Repeat move" }).click();
+  await expect(status).toHaveAttribute("data-state", "speaking");
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export PGN" }).click();
+  expect(await pgn(await download)).toMatch(/1\. e4 [a-z]/i);
+  expect(unrelatedRequests).toEqual([]);
+});
+
+test("downloads verified assets and completes a game after offline reload", async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(120_000);
+  await page.goto("./");
+  await page.getByRole("button", { name: "Download offline assets" }).click();
+  await expect(
+    page.getByText("Offline ready", { exact: true }).first(),
+  ).toBeVisible({
+    timeout: 90_000,
+  });
+  await context.setOffline(true);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(
+    page.getByText("Offline ready", { exact: true }).first(),
+  ).toBeVisible();
+  await page.getByLabel("Input mode").selectOption("text");
+  await page.getByRole("button", { name: "Start game" }).click();
+  const status = page.getByTestId("session-status");
+  const input = page.getByLabel("Text command");
+  await expect(status).toHaveAttribute("data-state", "listening", {
+    timeout: 20_000,
+  });
+  for (const command of ["e2e4", "g1f3", "resign", "confirm"]) {
+    await input.fill(command);
+    await input.press("Enter");
+    await expect(status).toHaveAttribute(
+      "data-state",
+      command === "resign"
+        ? "awaiting-confirmation"
+        : command === "confirm"
+          ? "game-over"
+          : "listening",
+      { timeout: 15_000 },
+    );
+  }
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export PGN" }).click();
+  expect(await pgn(await download)).toMatch(/1\. e4 .+ 2\. Nf3 .+ 0-1/);
+});
+
+async function pgn(download: Download): Promise<string> {
+  const path = await download.path();
+  if (!path) throw new Error("Missing PGN download");
+  return readFile(path, "utf8");
+}
