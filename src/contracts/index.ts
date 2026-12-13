@@ -66,7 +66,11 @@ export interface SearchOptions {
 
 export interface ChessEngine {
   initialize(): Promise<void>;
-  bestMove(position: Position, options: SearchOptions, signal?: AbortSignal): Promise<string | null>;
+  bestMove(
+    position: Position,
+    options: SearchOptions,
+    signal?: AbortSignal,
+  ): Promise<string | null>;
   dispose(): void;
 }
 
@@ -85,7 +89,11 @@ export interface RecognitionContext {
 
 export interface SpeechRecognizer {
   initialize(): Promise<void>;
-  transcribe(audio: AudioSegment, context?: RecognitionContext, signal?: AbortSignal): Promise<RecognitionResult>;
+  transcribe(
+    audio: AudioSegment,
+    context?: RecognitionContext,
+    signal?: AbortSignal,
+  ): Promise<RecognitionResult>;
   dispose(): void;
 }
 

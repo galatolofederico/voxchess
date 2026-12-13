@@ -1,18 +1,11 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
+    "target": "ES2023",
     "useDefineForClassFields": true,
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": [
-      "vite/client",
-      "node"
-    ],
+    "types": ["vite/client", "node"],
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,
@@ -20,9 +13,5 @@
     "strict": true,
     "skipLibCheck": true
   },
-  "include": [
-    "src",
-    "tests",
-    "*.config.ts"
-  ]
+  "include": ["src", "tests", "*.config.ts"]
 }
