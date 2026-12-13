@@ -45,7 +45,7 @@ try {
     "--exclude=src/stockfish*.js",
     "--exclude=*/src/stockfish*.js",
     "-czf",
-    join(output, "stockfish-17.1-source.tar.gz"),
+    join(output, "stockfish-17.1-source.tgz"),
     "-C",
     temporary,
     source,
