@@ -1,5 +1,9 @@
 export type Language = "en" | "it";
 export type Color = "w" | "b";
+
+/** Reports loading progress as a fraction from 0 to 1. */
+export type ProgressCallback = (fraction: number) => void;
+
 export type Piece = "p" | "n" | "b" | "r" | "q" | "k";
 export type Promotion = "q" | "r" | "b" | "n";
 export type File = "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h";
@@ -66,7 +70,7 @@ export interface SearchOptions {
 }
 
 export interface ChessEngine {
-  initialize(): Promise<void>;
+  initialize(progress?: ProgressCallback): Promise<void>;
   bestMove(
     position: Position,
     options: SearchOptions,
@@ -76,7 +80,7 @@ export interface ChessEngine {
 }
 
 export interface SpeechOutput {
-  initialize(): Promise<void>;
+  initialize(progress?: ProgressCallback): Promise<void>;
   speak(tokens: readonly string[], signal?: AbortSignal): Promise<void>;
   stop(): void;
   dispose(): void;
@@ -89,7 +93,7 @@ export interface RecognitionContext {
 }
 
 export interface SpeechRecognizer {
-  initialize(): Promise<void>;
+  initialize(progress?: ProgressCallback): Promise<void>;
   transcribe(
     audio: AudioSegment,
     context?: RecognitionContext,
@@ -103,7 +107,7 @@ export interface CommandResolver {
 }
 
 export interface MicrophoneInput {
-  initialize(): Promise<void>;
+  initialize(progress?: ProgressCallback): Promise<void>;
   pause(): Promise<void>;
   resume(): Promise<void>;
   startPushToTalk(): void;

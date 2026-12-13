@@ -143,7 +143,7 @@ describe("StockfishEngine", () => {
       const initialization = expect(engine.initialize()).rejects.toThrow(
         "timed out waiting for uci",
       );
-      await vi.advanceTimersByTimeAsync(10_000);
+      await vi.advanceTimersByTimeAsync(60_000);
       await initialization;
       expect(worker.closed).toBe(true);
       engine.dispose();

@@ -1,6 +1,10 @@
 import { Message } from "@ricky0123/vad-web";
 import type { FrameProcessorEvent } from "@ricky0123/vad-web/dist/frame-processor";
-import type { AudioSegment, MicrophoneInput } from "../../contracts";
+import type {
+  AudioSegment,
+  MicrophoneInput,
+  ProgressCallback,
+} from "../../contracts";
 import { assetUrl } from "../../contracts/assets";
 import {
   createDetector,
@@ -74,20 +78,21 @@ export class BrowserMicrophone implements MicrophoneInput {
     this.vad = { ...defaultVad, ...options.vad };
   }
 
-  initialize(): Promise<void> {
+  initialize(progress?: ProgressCallback): Promise<void> {
     if (this.disposed) return Promise.reject(abortError());
-    this.initialized ??= this.prepare().catch((error: unknown) => {
+    this.initialized ??= this.prepare(progress).catch((error: unknown) => {
       this.dispose();
       throw error;
     });
     return this.initialized;
   }
 
-  private async prepare(): Promise<void> {
+  private async prepare(progress?: ProgressCallback): Promise<void> {
     const devices = navigator.mediaDevices;
     if (!devices?.getUserMedia) {
       throw new Error("Microphone access requires HTTPS or localhost");
     }
+    progress?.(0.05);
 
     // Create and resume before the first await so the Start button grants audio activation.
     const context = new AudioContext();
@@ -125,6 +130,7 @@ export class BrowserMicrophone implements MicrophoneInput {
     for (const track of stream.getAudioTracks())
       track.addEventListener("ended", this.checkDevice);
     this.source = context.createMediaStreamSource(stream);
+    progress?.(0.3);
 
     const baseUrl = assetUrl("runtime/vad/");
     this.options.onEvent("microphone_initializing");
@@ -133,8 +139,10 @@ export class BrowserMicrophone implements MicrophoneInput {
     );
     const detector =
       this.options.mode === "hands-free" ? this.prepareVad(baseUrl) : undefined;
+    if (detector) progress?.(0.45);
     await Promise.all([worklet, detector]);
     if (this.disposed) throw abortError();
+    progress?.(1);
     this.options.onEvent("microphone_ready");
   }
 

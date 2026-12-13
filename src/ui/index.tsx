@@ -19,6 +19,7 @@ import { defaultSettings } from "../session";
 import type {
   ChessSession,
   GameSettings,
+  LoadStep,
   SessionSnapshot,
   SessionState,
 } from "../session";
@@ -524,6 +525,15 @@ function Game({
     setSaveError("");
   }, [snapshot.moves.length]);
 
+  if (snapshot.state === "initializing")
+    return (
+      <LoadingScreen
+        language={language}
+        settings={settings}
+        snapshot={snapshot}
+      />
+    );
+
   return (
     <main className={`vx-layout vx-game ${physical ? "vx-game-physical" : ""}`}>
       {!physical && (
@@ -718,6 +728,66 @@ function Game({
           />
         )}
       </div>
+    </main>
+  );
+}
+
+function LoadingScreen({
+  language,
+  settings,
+  snapshot,
+}: {
+  language: Language;
+  settings: GameSettings;
+  snapshot: SessionSnapshot;
+}) {
+  const t = copy[language];
+  const percent = Math.round(snapshot.loading.percent);
+  const steps: { key: LoadStep; label: string }[] = [
+    { key: "engine", label: t.loadingEngine },
+    { key: "speech", label: t.loadingSpeech },
+    ...(settings.inputMode === "text"
+      ? []
+      : [
+          { key: "microphone" as const, label: t.loadingMicrophone },
+          { key: "recognizer" as const, label: t.loadingRecognizer },
+        ]),
+  ];
+  return (
+    <main className="vx-layout vx-loading-page">
+      <section className="vx-loading-card" aria-busy="true">
+        <p className="vx-loading-eyebrow">{states[language].initializing}</p>
+        <h1>{t.loadingTitle}</h1>
+        <p className="vx-muted">{t.loadingDescription}</p>
+        <div className="vx-loading-meter">
+          <progress aria-label={t.loadingProgress} max={100} value={percent} />
+          <span>{percent}%</span>
+        </div>
+        <ul className="vx-loading-steps">
+          {steps.map(({ key, label }) => {
+            const value = snapshot.loading[key];
+            const failed =
+              snapshot.voice === "failed" &&
+              (key === "microphone" || key === "recognizer");
+            return (
+              <li
+                key={key}
+                data-state={failed ? "failed" : value >= 1 ? "done" : "loading"}
+              >
+                <span>{label}</span>
+                <span>
+                  {failed
+                    ? modelStatus[language].failed
+                    : value >= 1
+                      ? t.loaded
+                      : `${Math.round(value * 100)}%`}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="vx-loading-hint">{t.loadingHint}</p>
+      </section>
     </main>
   );
 }

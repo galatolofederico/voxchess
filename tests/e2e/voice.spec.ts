@@ -85,8 +85,10 @@ test("recognizes English commands through the hands-free pipeline", async ({
   await page.goto("./");
   await page.getByRole("button", { name: "Start game" }).click();
   const status = page.getByTestId("session-status");
+  // Starting the game now waits for the voice model so the loading progress
+  // can report every asset before play begins.
   await expect(status).toHaveAttribute("data-state", "listening", {
-    timeout: 20_000,
+    timeout: 60_000,
   });
   await expect(status).toHaveAttribute("data-voice", "ready", {
     timeout: 60_000,
@@ -119,7 +121,7 @@ test("plays Italian push-to-talk turns after an offline reload", async ({
   await page.getByRole("button", { name: "Inizia partita" }).click();
   const status = page.getByTestId("session-status");
   await expect(status).toHaveAttribute("data-state", "listening", {
-    timeout: 20_000,
+    timeout: 60_000,
   });
   await expect(status).toHaveAttribute("data-voice", "ready", {
     timeout: 60_000,

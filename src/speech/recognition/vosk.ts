@@ -22,6 +22,7 @@ export interface VoskTranscript {
 
 type WorkerReply =
   | { event: "load"; result: boolean }
+  | { event: "progress"; url: string; loaded: number; total: number }
   | { event: "result"; recognizerId: string; result: VoskTranscript }
   | {
       event: "partialresult";
@@ -77,15 +78,36 @@ async function untilAborted<T>(
   }
 }
 
+function defaultWorker(): Worker {
+  const worker = new Worker(
+    new URL("./vosk-progress.worker.ts", import.meta.url),
+    { type: "module" },
+  );
+  worker.postMessage({
+    action: "start",
+    workerUrl: assetUrl("runtime/asr-vosk/vosk.worker.js"),
+  });
+  return worker;
+}
+
 class VoskWorker {
   private exchange?: WorkerExchange;
   private sequence = 0;
   private failure?: Error;
 
-  constructor(private readonly worker: Worker) {
+  constructor(
+    private readonly worker: Worker,
+    private readonly onProgress?: (
+      url: string,
+      loaded: number,
+      total: number,
+    ) => void,
+  ) {
     worker.onmessage = ({ data }: MessageEvent<WorkerReply | undefined>) => {
       if (!data) return;
       if (data.event === "error") this.dispose(new Error(data.error));
+      else if (data.event === "progress")
+        this.onProgress?.(data.url, data.loaded, data.total);
       else if (this.exchange?.accepts(data)) this.exchange.resolve(data);
     };
     worker.onerror = (error) =>
@@ -247,10 +269,7 @@ export class VoskRecognizer implements SpeechRecognizer {
   constructor(
     private readonly language: Language,
     private readonly onProgress?: (percent: number) => void,
-    private readonly createWorker: () => Worker = () =>
-      new Worker(assetUrl("runtime/asr-vosk/vosk.worker.js"), {
-        type: "module",
-      }),
+    private readonly createWorker: () => Worker = defaultWorker,
   ) {
     this.grammar = voskChessGrammar(language);
     this.explicitGrammar = voskChessGrammar(language, true);
@@ -269,7 +288,12 @@ export class VoskRecognizer implements SpeechRecognizer {
   }
 
   private async load(): Promise<void> {
-    const worker = new VoskWorker(this.createWorker());
+    const worker = new VoskWorker(this.createWorker(), (url, loaded, total) => {
+      // The model dominates the download. The wasm runtime is small and its
+      // bytes would make the bar jump backwards when the model starts.
+      if (!url.includes("/models/vosk/") || total <= 0) return;
+      this.onProgress?.(Math.min(99, (loaded / total) * 100));
+    });
     this.worker = worker;
     this.onProgress?.(0);
     await worker.load(this.language);

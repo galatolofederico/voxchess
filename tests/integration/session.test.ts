@@ -45,6 +45,43 @@ function fixture(
 }
 
 describe("voice-safe game session", () => {
+  it("tracks engine and speech loading progress", async () => {
+    const engineReady = deferred<void>();
+    const speechReady = deferred<void>();
+    const { session, engine, output } = fixture();
+    engine.initialize.mockImplementation(
+      async (progress?: (fraction: number) => void) => {
+        progress?.(0.25);
+        await engineReady.promise;
+        progress?.(1);
+      },
+    );
+    output.initialize.mockImplementation(
+      async (progress?: (fraction: number) => void) => {
+        progress?.(0.5);
+        await speechReady.promise;
+        progress?.(1);
+      },
+    );
+
+    const started = session.start();
+    await vi.waitFor(() => {
+      const { loading } = session.getSnapshot();
+      expect(loading.engine).toBeCloseTo(0.25);
+      expect(loading.speech).toBeCloseTo(0.5);
+      expect(loading.percent).toBeGreaterThan(0);
+    });
+
+    engineReady.resolve();
+    speechReady.resolve();
+    await started;
+    expect(session.getSnapshot().loading).toMatchObject({
+      engine: 1,
+      speech: 1,
+      percent: 100,
+    });
+  });
+
   it("waits for the physical-board announcement to finish before accepting input", async () => {
     const { session, speak } = fixture();
     await session.start();

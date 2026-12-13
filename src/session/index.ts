@@ -10,9 +10,33 @@ import type {
   SpeechRecognizer,
 } from "../contracts";
 import { moveTokens, tokenText } from "../speech/output";
-import type { GameSettings, SessionSnapshot, SessionState } from "./types";
+import type {
+  GameSettings,
+  LoadProgress,
+  LoadStep,
+  SessionSnapshot,
+  SessionState,
+} from "./types";
 export { defaultSettings } from "./types";
-export type { GameSettings, SessionSnapshot, SessionState } from "./types";
+export type {
+  GameSettings,
+  LoadProgress,
+  LoadStep,
+  SessionSnapshot,
+  SessionState,
+} from "./types";
+
+/**
+ * Approximate bytes loaded by each step. They keep the overall bar
+ * proportional to the work done, so a large speech model does not finish
+ * before a small speech clip.
+ */
+const loadWeights: Record<LoadStep, number> = {
+  engine: 7.3e6,
+  speech: 5.5e6,
+  microphone: 17.2e6,
+  recognizer: 44e6,
+};
 
 export interface VoiceCallbacks {
   segment(audio: AudioSegment): void;
@@ -84,6 +108,13 @@ export class ChessSession {
       muted: false,
       voice: "disabled",
       voiceProgress: 0,
+      loading: {
+        engine: 0,
+        speech: 0,
+        microphone: 0,
+        recognizer: 0,
+        percent: 0,
+      },
       audioLevel: 0,
       events: [],
     };
@@ -116,6 +147,39 @@ export class ChessSession {
 
   private publishGame(): void {
     this.update({ position: this.game.position(), moves: this.game.moves() });
+  }
+
+  private loadPercent(loading: LoadProgress): number {
+    const steps: LoadStep[] = this.deps.voice
+      ? ["engine", "speech", "microphone", "recognizer"]
+      : ["engine", "speech"];
+    let loaded = 0;
+    let total = 0;
+    for (const step of steps) {
+      loaded += loadWeights[step] * loading[step];
+      total += loadWeights[step];
+    }
+    return total ? Math.round((loaded / total) * 100) : 0;
+  }
+
+  private reportLoad(step: LoadStep, fraction: number): void {
+    const value = Math.min(
+      1,
+      Math.max(0, Number.isFinite(fraction) ? fraction : 0),
+    );
+    if (value <= this.snapshot.loading[step]) return;
+    const loading = { ...this.snapshot.loading, [step]: value };
+    this.update({
+      loading: { ...loading, percent: this.loadPercent(loading) },
+    });
+  }
+
+  private async load(
+    step: LoadStep,
+    initialize: (report: (fraction: number) => void) => Promise<void>,
+  ): Promise<void> {
+    await initialize((fraction) => this.reportLoad(step, fraction));
+    this.reportLoad(step, 1);
   }
 
   private isListening(): boolean {
@@ -164,7 +228,10 @@ export class ChessSession {
     try {
       const { input, recognizer } = this.deps.voice({
         segment: (audio) => void this.receiveAudio(audio),
-        progress: (voiceProgress) => this.update({ voiceProgress }),
+        progress: (voiceProgress) => {
+          this.update({ voiceProgress });
+          this.reportLoad("recognizer", voiceProgress / 100);
+        },
         level: (audioLevel) => this.update({ audioLevel }),
         event: (name, timestamp) => {
           const time = this.mark(name, timestamp);
@@ -180,7 +247,12 @@ export class ChessSession {
       });
       this.input = input;
       this.recognizer = recognizer;
-      await Promise.all([input.initialize(), recognizer.initialize()]);
+      await Promise.all([
+        this.load("microphone", (report) => input.initialize(report)),
+        this.load("recognizer", async () => {
+          await recognizer.initialize();
+        }),
+      ]);
       if (this.snapshot.voice !== "failed" && !this.disposed) {
         this.update({ voice: "ready", voiceProgress: 100 });
         await this.syncInput();
@@ -195,13 +267,17 @@ export class ChessSession {
     this.started = true;
     const signal = this.begin();
     this.setState("initializing");
-    void this.startVoice();
+    const voice = this.deps.voice ? this.startVoice() : Promise.resolve();
     await this.run(signal, async () => {
       await Promise.all([
-        this.deps.output.initialize(),
-        this.deps.engine.initialize(),
+        this.load("engine", (report) => this.deps.engine.initialize(report)),
+        this.load("speech", (report) => this.deps.output.initialize(report)),
+        voice,
       ]);
       if (signal.aborted) return;
+      this.update({
+        loading: { ...this.snapshot.loading, percent: 100 },
+      });
       await this.speak(["game_started"], signal);
       await this.advance(signal);
     });

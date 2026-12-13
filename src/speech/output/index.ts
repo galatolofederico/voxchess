@@ -1,4 +1,4 @@
-import type { Language, SpeechOutput } from "../../contracts";
+import type { Language, ProgressCallback, SpeechOutput } from "../../contracts";
 import { assetUrl } from "../../contracts/assets";
 import { parseSpeechManifest } from "./manifest";
 
@@ -73,23 +73,26 @@ export class WebAudioSpeechOutput implements SpeechOutput {
     return this.context;
   }
 
-  initialize(): Promise<void> {
+  initialize(progress?: ProgressCallback): Promise<void> {
     if (this.disposed)
       return Promise.reject(new Error("Speech output disposed"));
-    this.initialization ??= this.loadClips().catch((error: unknown) => {
+    this.initialization ??= this.loadClips(progress).catch((error: unknown) => {
       this.initialization = undefined;
       throw error;
     });
     return this.initialization;
   }
 
-  private async loadClips(): Promise<void> {
+  private async loadClips(progress?: ProgressCallback): Promise<void> {
+    progress?.(0);
     const context = this.getContext();
     const manifestUrl = assetUrl(`audio/${this.language}/manifest.json`);
     const signal = this.resources.signal;
     const response = await fetchAsset(manifestUrl, signal);
     const manifest = parseSpeechManifest(await response.json(), this.language);
     const entries = Object.entries(manifest.clips);
+    const total = entries.reduce((sum, [, clip]) => sum + clip.bytes, 0);
+    let loaded = 0;
     const buffers = new Map<string, AudioBuffer>();
     for (let offset = 0; offset < entries.length; offset += 8) {
       signal.throwIfAborted();
@@ -101,11 +104,14 @@ export class WebAudioSpeechOutput implements SpeechOutput {
             throw new Error(`Incorrect speech clip size: ${url}`);
           }
           buffers.set(token, await context.decodeAudioData(file));
+          loaded += clip.bytes;
         }),
       );
+      progress?.(total ? Math.min(1, loaded / total) : 1);
     }
     signal.throwIfAborted();
     this.buffers = buffers;
+    progress?.(1);
   }
 
   async resume(): Promise<void> {

@@ -168,6 +168,83 @@ button.vx-text-button:hover:not(:disabled) {
   width: 100%;
   font-size: 0.73rem;
 }
+.vx-layout.vx-loading-page {
+  width: min(42rem, calc(100% - 2.6rem));
+  padding-block: clamp(2rem, 7vw, 5rem) 2rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.vx-loading-card {
+  background: var(--vx-cream);
+  border: 1px solid var(--vx-line);
+  border-radius: 0.9rem;
+  padding: clamp(1.25rem, 3.6vw, 2.6rem);
+  box-shadow: 0 1.25rem 3rem #353a2320;
+  display: grid;
+  gap: 0.9rem;
+}
+.vx-loading-eyebrow {
+  color: var(--vx-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.vx-loading-card h1 {
+  font: 500 clamp(2rem, 4.6vw, 3.2rem) / 1.05 var(--vx-display);
+  letter-spacing: -0.045em;
+}
+.vx-loading-meter {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.35rem;
+}
+.vx-loading-meter progress {
+  flex: 1;
+  height: 0.7rem;
+}
+.vx-loading-meter span {
+  min-width: 3.5ch;
+  text-align: right;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.vx-loading-steps {
+  list-style: none;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.vx-loading-steps li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  border-bottom: 1px solid #e2e4d8;
+  padding-bottom: 0.45rem;
+  font-size: 0.84rem;
+}
+.vx-loading-steps li:last-child {
+  border-bottom: 0;
+}
+.vx-loading-steps li > span:last-child {
+  color: var(--vx-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.vx-loading-steps li[data-state="done"] > span:last-child {
+  color: var(--vx-green);
+  font-weight: 700;
+}
+.vx-loading-steps li[data-state="failed"] > span:last-child {
+  color: var(--vx-alert);
+}
+.vx-loading-hint {
+  color: var(--vx-muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
 .vx-layout {
   width: min(72rem, calc(100% - 2.6rem));
   margin: 0 auto;

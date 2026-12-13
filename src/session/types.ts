@@ -44,6 +44,16 @@ export interface DiagnosticEvent {
   time: number;
 }
 
+export type LoadStep = "engine" | "speech" | "microphone" | "recognizer";
+
+export interface LoadProgress {
+  engine: number;
+  speech: number;
+  microphone: number;
+  recognizer: number;
+  percent: number;
+}
+
 export interface SessionSnapshot {
   state: SessionState;
   position: Position;
@@ -54,6 +64,7 @@ export interface SessionSnapshot {
   confidence?: number;
   voice: "disabled" | "loading" | "ready" | "failed";
   voiceProgress: number;
+  loading: LoadProgress;
   error?: string;
   audioLevel: number;
   asrMs?: number;

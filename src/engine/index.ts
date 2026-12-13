@@ -1,5 +1,10 @@
 import { ChessGame } from "../chess";
-import type { ChessEngine, Position, SearchOptions } from "../contracts";
+import type {
+  ChessEngine,
+  Position,
+  ProgressCallback,
+  SearchOptions,
+} from "../contracts";
 import { assetUrl } from "../contracts/assets";
 
 type UciWorker = Pick<
@@ -19,9 +24,78 @@ interface Connection {
   ready?: Promise<void>;
   skill?: number;
   lastPosition?: Position;
+  progress?: ProgressCallback;
+}
+
+interface EngineProgress {
+  voxChessEngineProgress: number;
+  total: number;
 }
 
 const responseTimeoutMs = 10_000;
+// The handshake fetches and compiles the wasm engine, which can be slow on a
+// mobile connection. Search replies keep the shorter timeout.
+const initializationTimeoutMs = 60_000;
+
+function isEngineProgress(data: unknown): data is EngineProgress {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "voxChessEngineProgress" in data &&
+    typeof data.voxChessEngineProgress === "number" &&
+    "total" in data &&
+    typeof data.total === "number"
+  );
+}
+
+/**
+ * Stockfish downloads its wasm runtime from inside its own worker. Wrap the
+ * script in a blob worker that counts those bytes, then let Stockfish locate
+ * the real wasm file through its own location hash.
+ */
+function createStockfishWorker(): UciWorker {
+  const script = assetUrl("engines/stockfish.js");
+  const wasm = assetUrl("engines/stockfish.wasm");
+  const source = `
+const originalFetch = self.fetch.bind(self);
+self.fetch = async (input, init) => {
+  const response = await originalFetch(input, init);
+  const total = Number(response.headers.get("Content-Length")) || 0;
+  if (!response.body || total <= 0) return response;
+  const reader = response.body.getReader();
+  let loaded = 0;
+  let reported = 0;
+  const stream = new ReadableStream({
+    async pull(controller) {
+      const { done, value } = await reader.read();
+      if (done) {
+        controller.close();
+        return;
+      }
+      loaded += value.byteLength;
+      if (loaded - reported >= total / 100 || loaded >= total) {
+        reported = loaded;
+        self.postMessage({ voxChessEngineProgress: loaded, total });
+      }
+      controller.enqueue(value);
+    },
+    cancel(reason) {
+      return reader.cancel(reason);
+    },
+  });
+  return new Response(stream, {
+    headers: response.headers,
+    status: response.status,
+    statusText: response.statusText,
+  });
+};
+importScripts(${JSON.stringify(script)});
+`;
+  const url = URL.createObjectURL(
+    new Blob([source], { type: "text/javascript" }),
+  );
+  return new Worker(`${url}#${encodeURIComponent(wasm)}`);
+}
 
 function abortable<T>(task: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return task;
@@ -61,12 +135,15 @@ export class StockfishEngine implements ChessEngine {
   private disposed = false;
 
   constructor(
-    private readonly createWorker: () => UciWorker = () =>
-      new Worker(assetUrl("engines/stockfish.js")),
+    private readonly createWorker: () => UciWorker = createStockfishWorker,
   ) {}
 
-  async initialize(): Promise<void> {
-    await this.connect().ready;
+  async initialize(progress?: ProgressCallback): Promise<void> {
+    progress?.(0.01);
+    const connection = this.connect(progress);
+    connection.progress = progress;
+    await connection.ready;
+    progress?.(1);
   }
 
   bestMove(
@@ -94,15 +171,22 @@ export class StockfishEngine implements ChessEngine {
     }
   }
 
-  private connect(): Connection {
+  private connect(progress?: ProgressCallback): Connection {
     if (this.disposed) throw new DOMException("Engine disposed.", "AbortError");
     if (this.connection) return this.connection;
 
     const worker = this.createWorker();
-    const connection: Connection = { worker };
+    const connection: Connection = { worker, progress };
     this.connection = connection;
     worker.onmessage = ({ data }) => {
-      if (typeof data !== "string" || connection !== this.connection) return;
+      if (connection !== this.connection) return;
+      if (isEngineProgress(data)) {
+        const fraction =
+          data.total > 0 ? data.voxChessEngineProgress / data.total : 0;
+        connection.progress?.(0.02 + Math.min(1, fraction) * 0.93);
+        return;
+      }
+      if (typeof data !== "string") return;
       for (const rawLine of data.split(/\r?\n/)) {
         const line = rawLine.trim();
         const waiter = connection.waiter;
@@ -127,11 +211,17 @@ export class StockfishEngine implements ChessEngine {
   }
 
   private async handshake(connection: Connection): Promise<void> {
-    await this.request(connection, ["uci"], (line) => line === "uciok");
+    await this.request(
+      connection,
+      ["uci"],
+      (line) => line === "uciok",
+      initializationTimeoutMs,
+    );
     await this.request(
       connection,
       ["ucinewgame", "isready"],
       (line) => line === "readyok",
+      initializationTimeoutMs,
     );
   }
 
