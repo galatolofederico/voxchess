@@ -536,7 +536,7 @@ function Game({
               aria-pressed={false}
               onClick={() => setPhysical(true)}
             >
-              {t.physical}
+              {t.hideBoard}
             </button>
           </div>
           <Board

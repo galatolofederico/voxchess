@@ -7,7 +7,7 @@ Play Stockfish by speaking English or Italian while moving pieces on a physical 
 1. Open a release site in desktop Chromium or Firefox. Select **Download offline assets** and wait for **Offline ready** if you plan to disconnect.
 2. Select your language, side and input mode. Start the game and allow microphone access for voice play.
 3. Speak on your turn. Try “pawn to e four” in English or “di due in di quattro” in Italian. The engine announces the origin and destination of its reply.
-4. Use **Physical board** to hide the app board. Say “repeat” or “ripeti” to hear the last engine move. Undo rewinds the latest human move and its reply.
+4. Use **Hide chessboard** to hide the app board. Say “repeat” or “ripeti” to hear the last engine move. Undo rewinds the latest human move and its reply.
 5. Export the game as PGN from the game controls. Use **Save game** to keep a PGN copy in this browser; saved games appear in setup and never include audio or transcripts.
 
 A move recognized only with the chess vocabulary prompts you to confirm. Enable move confirmation to hear every proposed move before it is executed. Enable the ready acknowledgment if you want to tell the app when the physical board is updated. See the [English and Italian command reference](docs/voice-commands.md).

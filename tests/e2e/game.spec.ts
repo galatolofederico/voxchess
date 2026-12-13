@@ -31,7 +31,7 @@ test("plays, hides the digital board, repeats, and exports PGN", async ({
   await expect(status).toHaveAttribute("data-state", "listening", {
     timeout: 15_000,
   });
-  await page.getByRole("button", { name: "Physical board" }).click();
+  await page.getByRole("button", { name: "Hide chessboard" }).click();
   await page.getByRole("button", { name: "Repeat move" }).click();
   await expect(status).toHaveAttribute("data-state", "speaking");
 
