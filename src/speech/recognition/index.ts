@@ -219,3 +219,5 @@ export class MockRecognizer implements SpeechRecognizer {
 
   dispose(): void {}
 }
+
+export { VoskRecognizer } from "./vosk";
