@@ -17,7 +17,7 @@ The first generation downloads and verifies the quantized Kokoro v1.0 graph and 
 
 The vocabulary lives in `src/speech/output/vocabulary.json`. Every square uses an explicit letter pronunciation and rank word. Clips are mono 24 kHz signed 16-bit PCM. The generator trims silence around the speech while keeping a short margin to preserve quiet consonants. It applies RMS normalization, a peak ceiling and short fades. Each locale's versioned manifest records the duration, byte length and SHA-256 digest of every WAV. Regenerate and verify the assets after any vocabulary change. Regeneration is pinned to model and dependency versions. Small floating-point differences may occur across hardware or platforms.
 
-Open `?audio=1` from the application URL to audition either locale and an arbitrary token sequence. Try `knight from g1 to f3 check`. Playback uses the same scheduler as game announcements. It supports cancellation and reports the scheduled start and observed completion times.
+Open `?audio=1` from the application URL to audition either locale and an arbitrary token sequence. Try `knight from g1 to f3 check`. Playback uses the same scheduler as game announcements. It supports cancellation and reports the scheduled start and observed completion times. When the browser cannot start an audio context, the output resolves without scheduling clips so the game continues without spoken announcements.
 
 ## Source and notices
 

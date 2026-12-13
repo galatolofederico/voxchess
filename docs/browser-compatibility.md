@@ -1,6 +1,6 @@
 # Browser compatibility
 
-Use desktop Chromium or Firefox with WebAssembly SIMD, Web Audio, AudioWorklet, Cache Storage and service workers. Serve over HTTPS or use localhost for development and tests. The engine, Vosk and the Silero VAD runtime use single-threaded WASM and can run without cross-origin isolation headers. The browser requests microphone permission when a voice game starts. Text play remains available after permission denial.
+Use desktop Chromium or Firefox with WebAssembly SIMD, Web Audio, AudioWorklet, Cache Storage and service workers. Serve over HTTPS or use localhost for development and tests. The engine, Vosk and the Silero VAD runtime use single-threaded WASM and can run without cross-origin isolation headers. The browser requests microphone permission when a voice game starts. Text play remains available after permission denial. If the browser cannot start an audio output device, announcements are skipped silently and the game keeps accepting moves.
 
 ## Offline use
 

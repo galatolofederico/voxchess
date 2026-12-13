@@ -154,14 +154,18 @@ class FakeSource {
 
 class FakeAudioContext {
   static sources: FakeSource[] = [];
+  static clipDuration = 0.2;
   state = "suspended";
   currentTime = 3;
   destination = {};
   async resume() {
     this.state = "running";
   }
+  async close() {
+    this.state = "closed";
+  }
   async decodeAudioData() {
-    return { duration: 0.2 };
+    return { duration: FakeAudioContext.clipDuration };
   }
   createGain() {
     return { gain: { value: 1 }, connect: vi.fn(), disconnect: vi.fn() };
@@ -173,18 +177,32 @@ class FakeAudioContext {
   }
 }
 
-function audioOutput() {
+function audioOutput(
+  context: typeof FakeAudioContext = FakeAudioContext,
+  options: {
+    spacingMs?: number;
+    resumeTimeoutMs?: number;
+    endGraceMs?: number;
+  } = {},
+) {
   FakeAudioContext.sources = [];
+  FakeAudioContext.clipDuration = 0.2;
   vi.stubEnv("BASE_URL", "/voxchess/");
   vi.stubGlobal("document", { baseURI: "https://example.test/voxchess/" });
-  vi.stubGlobal("AudioContext", FakeAudioContext);
+  vi.stubGlobal("AudioContext", context);
   const fetch = vi.fn(async (url: string) => {
     if (url.endsWith("/manifest.json")) return Response.json(manifest("en"));
     expect(url).toMatch(/^https:\/\/example\.test\/voxchess\/audio\/en\//);
     return new Response(new ArrayBuffer(100));
   });
   vi.stubGlobal("fetch", fetch);
-  return { fetch, output: new WebAudioSpeechOutput("en", { spacingMs: 50 }) };
+  return {
+    fetch,
+    output: new WebAudioSpeechOutput("en", {
+      spacingMs: 50,
+      ...options,
+    }),
+  };
 }
 
 afterEach(() => {
@@ -233,6 +251,40 @@ describe("Web Audio output", () => {
       expect(source.stop).toHaveBeenCalledOnce();
       expect(source.onended).toBeNull();
     }
+    output.dispose();
+  });
+
+  it("continues silently when no audio device can start the context", async () => {
+    class SuspendedAudioContext extends FakeAudioContext {
+      override resume(): Promise<void> {
+        return new Promise(() => {});
+      }
+    }
+
+    const { output } = audioOutput(SuspendedAudioContext, {
+      resumeTimeoutMs: 5,
+    });
+    await output.initialize();
+    await output.speak(["pawn", "e4"]);
+    expect(FakeAudioContext.sources).toHaveLength(0);
+    expect(output.lastTiming?.endedAt).toBeGreaterThanOrEqual(
+      output.lastTiming!.requestedAt,
+    );
+    output.dispose();
+  });
+
+  it("releases playback when the last clip never reports ended", async () => {
+    FakeAudioContext.clipDuration = 0.01;
+    const { output } = audioOutput(FakeAudioContext, {
+      spacingMs: 0,
+      endGraceMs: 5,
+    });
+    await output.initialize();
+    await output.speak(["pawn", "e4"]);
+    expect(FakeAudioContext.sources).toHaveLength(2);
+    expect(output.lastTiming?.endedAt).toBeGreaterThanOrEqual(
+      output.lastTiming!.requestedAt,
+    );
     output.dispose();
   });
 });
