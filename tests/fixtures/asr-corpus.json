@@ -1,0 +1,183 @@
+{
+  "positions": {
+    "capture": "6k1/8/2n5/8/8/8/6B1/4K3 w - - 0 1",
+    "castle": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+    "promotion": "k7/4P3/8/8/8/8/8/7K w - - 0 1"
+  },
+  "stimuli": [
+    {
+      "id": "en-coordinate",
+      "lang": "en",
+      "transcript": "E four",
+      "expected": "e2e4"
+    },
+    {
+      "id": "en-b",
+      "lang": "en",
+      "transcript": "Bee four",
+      "expected": "b2b4"
+    },
+    {
+      "id": "en-g",
+      "lang": "en",
+      "transcript": "Gee three",
+      "expected": "g2g3",
+      "voice": "en-gb"
+    },
+    {
+      "id": "en-explicit",
+      "lang": "en",
+      "transcript": "Dee two to dee four",
+      "expected": "d2d4",
+      "voice": "en-gb"
+    },
+    {
+      "id": "en-piece",
+      "lang": "en",
+      "transcript": "Knight to F three",
+      "expected": "g1f3",
+      "voice": "en-gb"
+    },
+    {
+      "id": "en-capture",
+      "lang": "en",
+      "transcript": "Bishop takes see six",
+      "expected": "g2c6",
+      "position": "capture"
+    },
+    {
+      "id": "en-castle",
+      "lang": "en",
+      "transcript": "Castle queenside",
+      "expected": "e1c1",
+      "position": "castle"
+    },
+    {
+      "id": "en-promotion",
+      "lang": "en",
+      "transcript": "Pawn from E seven to E eight promotes to knight",
+      "expected": "e7e8n",
+      "position": "promotion"
+    },
+    {
+      "id": "en-control",
+      "lang": "en",
+      "transcript": "Repeat",
+      "expected": "repeat"
+    },
+    {
+      "id": "en-silence",
+      "lang": "en",
+      "source": "silence"
+    },
+    {
+      "id": "en-noise",
+      "lang": "en",
+      "source": "noise"
+    },
+    {
+      "id": "en-unrelated",
+      "lang": "en",
+      "transcript": "We are taking the train to London",
+      "voice": "en-gb"
+    },
+    {
+      "id": "en-negation",
+      "lang": "en",
+      "transcript": "Do not move pawn to E four"
+    },
+    {
+      "id": "en-two-moves",
+      "lang": "en",
+      "transcript": "E four and D four"
+    },
+    {
+      "id": "en-jfk",
+      "lang": "en",
+      "source": "jfk",
+      "transcript": "Ask not what your country can do for you"
+    },
+    {
+      "id": "it-coordinate",
+      "lang": "it",
+      "transcript": "E quattro",
+      "expected": "e2e4"
+    },
+    {
+      "id": "it-b",
+      "lang": "it",
+      "transcript": "Bi quattro",
+      "expected": "b2b4"
+    },
+    {
+      "id": "it-g",
+      "lang": "it",
+      "transcript": "Gi tre",
+      "expected": "g2g3"
+    },
+    {
+      "id": "it-explicit",
+      "lang": "it",
+      "transcript": "Di due in di quattro",
+      "expected": "d2d4"
+    },
+    {
+      "id": "it-piece",
+      "lang": "it",
+      "transcript": "Cavallo in effe tre",
+      "expected": "g1f3"
+    },
+    {
+      "id": "it-capture",
+      "lang": "it",
+      "transcript": "Alfiere prende ci sei",
+      "expected": "g2c6",
+      "position": "capture"
+    },
+    {
+      "id": "it-castle",
+      "lang": "it",
+      "transcript": "Arrocco lungo",
+      "expected": "e1c1",
+      "position": "castle"
+    },
+    {
+      "id": "it-promotion",
+      "lang": "it",
+      "transcript": "Pedone da e sette a e otto promuove a cavallo",
+      "expected": "e7e8n",
+      "position": "promotion"
+    },
+    {
+      "id": "it-control",
+      "lang": "it",
+      "transcript": "Ripeti",
+      "expected": "repeat"
+    },
+    {
+      "id": "it-silence",
+      "lang": "it",
+      "source": "silence"
+    },
+    {
+      "id": "it-noise",
+      "lang": "it",
+      "source": "noise"
+    },
+    {
+      "id": "it-unrelated",
+      "lang": "it",
+      "transcript": "Oggi prendiamo il treno per Roma"
+    },
+    {
+      "id": "it-negation",
+      "lang": "it",
+      "transcript": "Non muovere il pedone in e quattro"
+    },
+    {
+      "id": "it-two-moves",
+      "lang": "it",
+      "transcript": "E quattro e di quattro"
+    }
+  ]
+}
