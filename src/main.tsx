@@ -5,6 +5,7 @@ import { initializeOffline } from "./offline";
 import { ChessSession } from "./session";
 import type { GameSettings } from "./session";
 import { BrowserMicrophone } from "./speech/input";
+import { MicrophonePlayground } from "./speech/input/playground";
 import { WebAudioSpeechOutput } from "./speech/output";
 import { AudioPlayground } from "./speech/output/playground";
 import { VoskRecognizer } from "./speech/recognition/vosk";
@@ -24,6 +25,7 @@ function createSession(settings: GameSettings): ChessSession {
         : (callbacks) => ({
             input: new BrowserMicrophone({
               mode,
+              autoGainControl: settings.autoGainControl,
               onSegment: callbacks.segment,
               onEvent: callbacks.event,
               onLevel: callbacks.level,
@@ -42,7 +44,9 @@ const root = document.getElementById("root");
 if (!root) throw new Error("Missing VoxChess app root");
 
 createRoot(root).render(
-  new URL(location.href).searchParams.has("audio") ? (
+  new URL(location.href).searchParams.has("mic") ? (
+    <MicrophonePlayground />
+  ) : new URL(location.href).searchParams.has("audio") ? (
     <AudioPlayground />
   ) : (
     <App createSession={createSession} />

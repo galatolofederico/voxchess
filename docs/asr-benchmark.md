@@ -49,6 +49,15 @@ There were no automatic moves on any negative clip in either corpus. The standar
 
 The standard corpus met the 500 ms median and 1.5 s p95 timing goals. The English held-out median exceeded 500 ms. Italian and both held-out runs missed the 95% positive accuracy goal. There are no genuine positive recordings in these runs, so these results do not establish hands-free reliability across speakers, accents or microphones.
 
+## Known limitations
+
+- The positive corpus is synthetic. eSpeak NG and Kokoro cover several voices, but no consented human chess commands were available for these measurements.
+- Recognition accuracy is below the 95% positive-command target, particularly for Italian promotions and for English coordinate words that Vosk renders as unrelated words.
+- A move found only by the static chess grammar requires confirmation. This protects the physical board, but it adds a turn to hands-free play.
+- The grammar is not derived from the current legal move list. Dynamic legal-move decoding remains a future optimization; the unrestricted pass and the unknown-word path still reject silence and unrelated speech before a grammar result can be suggested.
+- Vosk word confidence is reported for diagnostics but is not calibrated or used to execute a move.
+- Peak process memory was unavailable in both browser runs.
+
 ## Alternatives evaluated
 
 | Candidate                            | Findings                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |

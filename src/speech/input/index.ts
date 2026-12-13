@@ -4,13 +4,12 @@ import type { AudioSegment, MicrophoneInput } from "../../contracts";
 import { assetUrl } from "../../contracts/assets";
 import {
   createDetector,
-  endpointMs,
+  defaultVad,
   frameSize,
   maxSamples,
   sampleRate,
-  silenceThreshold,
-  speechThreshold,
 } from "./model";
+import type { VadOptions } from "./model";
 
 export interface MicrophoneOptions {
   mode: "hands-free" | "push-to-talk";
@@ -19,6 +18,7 @@ export interface MicrophoneOptions {
   onLevel(level: number): void;
   onError(error: unknown): void;
   autoGainControl?: boolean;
+  vad?: Partial<VadOptions>;
 }
 
 interface Frame {
@@ -68,8 +68,11 @@ export class BrowserMicrophone implements MicrophoneInput {
   private silentMs = 0;
   private lastLevelAt = 0;
   private devices?: MediaDevices;
+  private readonly vad: VadOptions;
 
-  constructor(private readonly options: MicrophoneOptions) {}
+  constructor(private readonly options: MicrophoneOptions) {
+    this.vad = { ...defaultVad, ...options.vad };
+  }
 
   initialize(): Promise<void> {
     if (this.disposed) return Promise.reject(abortError());
@@ -136,7 +139,11 @@ export class BrowserMicrophone implements MicrophoneInput {
   }
 
   private async prepareVad(baseUrl: string): Promise<void> {
-    const detector = await createDetector(baseUrl, this.assets.signal);
+    const detector = await createDetector(
+      baseUrl,
+      this.assets.signal,
+      this.vad,
+    );
     if (this.disposed) {
       await detector.model.dispose();
       throw abortError();
@@ -307,8 +314,8 @@ export class BrowserMicrophone implements MicrophoneInput {
         const { isSpeech } = await detector.model.predict(frame.samples);
         if (this.capture?.node !== node) break;
         this.silentMs =
-          isSpeech < silenceThreshold ? this.silentMs + vadFrameMs : 0;
-        if (this.silentMs >= endpointMs) {
+          isSpeech < this.vad.silenceThreshold ? this.silentMs + vadFrameMs : 0;
+        if (this.silentMs >= this.vad.endpointMs) {
           this.suppressSpeech = false;
           this.silentMs = 0;
           detector.processor.reset();
@@ -334,9 +341,9 @@ export class BrowserMicrophone implements MicrophoneInput {
   private handleVadEvent(event: FrameProcessorEvent, time: number): void {
     switch (event.msg) {
       case Message.FrameProcessed:
-        if (event.probs.isSpeech >= speechThreshold)
+        if (event.probs.isSpeech >= this.vad.speechThreshold)
           this.candidateEnd = undefined;
-        else if (event.probs.isSpeech < silenceThreshold)
+        else if (event.probs.isSpeech < this.vad.silenceThreshold)
           this.candidateEnd ??= time;
         break;
       case Message.SpeechStart:

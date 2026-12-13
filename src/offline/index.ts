@@ -31,6 +31,7 @@ let snapshot: OfflineSnapshot = {
   total: 0,
 };
 let registration: Promise<ServiceWorkerRegistration> | undefined;
+let listening = false;
 const listeners = new Set<() => void>();
 
 export function getOfflineSnapshot(): OfflineSnapshot {
@@ -116,15 +117,46 @@ async function send(command: "status" | "download"): Promise<void> {
 
 export function initializeOffline(): void {
   if (registration) return;
+  startOffline();
+}
+
+function startOffline(): void {
   if (import.meta.env.DEV || !("serviceWorker" in navigator)) {
     update({ state: "unavailable" });
     return;
   }
-  registration = navigator.serviceWorker.register(assetUrl("sw.js"));
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (snapshot.state !== "downloading") void send("status");
+  let attempt: Promise<ServiceWorkerRegistration>;
+  try {
+    attempt = navigator.serviceWorker.register(assetUrl("sw.js"));
+  } catch (error) {
+    update({ state: "error", error: String(error) });
+    return;
+  }
+  registration = attempt;
+  void attempt.catch(() => {
+    if (registration === attempt) registration = undefined;
   });
+  if (!listening) {
+    listening = true;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (snapshot.state !== "downloading") void send("status");
+    });
+  }
   void send("status");
+}
+
+/** Retry service-worker registration after a failed or blocked install. */
+export function retryOffline(): void {
+  if (snapshot.state === "downloading") return;
+  registration = undefined;
+  update({
+    state: "checking",
+    available: false,
+    bytes: 0,
+    total: 0,
+    error: undefined,
+  });
+  startOffline();
 }
 
 export function downloadOffline(): void {

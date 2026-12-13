@@ -4,9 +4,22 @@ import { ort } from "@ricky0123/vad-web/dist/real-time-vad";
 export const sampleRate = 16000;
 export const frameSize = 512;
 export const maxSamples = 8 * sampleRate;
-export const endpointMs = 416;
-export const silenceThreshold = 0.35;
-export const speechThreshold = 0.5;
+
+export interface VadOptions {
+  endpointMs: number;
+  silenceThreshold: number;
+  speechThreshold: number;
+  preRollMs: number;
+  minSpeechMs: number;
+}
+
+export const defaultVad: VadOptions = {
+  endpointMs: 416,
+  silenceThreshold: 0.35,
+  speechThreshold: 0.5,
+  preRollMs: 256,
+  minSpeechMs: 192,
+};
 type Tensor = InstanceType<typeof ort.Tensor>;
 type ModelSession = Awaited<ReturnType<typeof ort.InferenceSession.create>>;
 
@@ -55,7 +68,11 @@ class SileroModel {
   }
 }
 
-export async function createDetector(baseUrl: string, signal: AbortSignal) {
+export async function createDetector(
+  baseUrl: string,
+  signal: AbortSignal,
+  vad: VadOptions = defaultVad,
+) {
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.proxy = false;
   ort.env.wasm.wasmPaths = baseUrl;
@@ -73,11 +90,11 @@ export async function createDetector(baseUrl: string, signal: AbortSignal) {
     model.predict,
     model.reset,
     {
-      positiveSpeechThreshold: speechThreshold,
-      negativeSpeechThreshold: silenceThreshold,
-      redemptionMs: endpointMs,
-      preSpeechPadMs: 256,
-      minSpeechMs: 192,
+      positiveSpeechThreshold: vad.speechThreshold,
+      negativeSpeechThreshold: vad.silenceThreshold,
+      redemptionMs: vad.endpointMs,
+      preSpeechPadMs: vad.preRollMs,
+      minSpeechMs: vad.minSpeechMs,
       submitUserSpeechOnPause: false,
     },
     (frameSize / sampleRate) * 1000,

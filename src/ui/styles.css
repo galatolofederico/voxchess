@@ -260,6 +260,57 @@ meter {
   width: 1rem;
   height: 1rem;
 }
+.vx-saved {
+  margin-top: 1.2rem;
+  border-top: 1px solid var(--vx-line);
+  padding-top: 0.9rem;
+  font-size: 0.82rem;
+}
+.vx-saved summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.vx-saved > p {
+  margin: 0.45rem 0 0.7rem;
+  line-height: 1.45;
+}
+.vx-saved ol {
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  max-height: 14rem;
+  overflow: auto;
+}
+.vx-saved li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem 0.8rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid #e2e4d8;
+}
+.vx-saved li > div:first-child {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.vx-saved li span {
+  color: var(--vx-muted);
+  font-size: 0.75rem;
+}
+.vx-saved-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.vx-saved-actions button {
+  min-height: 2rem;
+  font-size: 0.73rem;
+  padding: 0.3rem 0.55rem;
+}
 .vx-start {
   text-align: left;
   min-height: 2.9rem;

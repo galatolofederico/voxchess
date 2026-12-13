@@ -31,6 +31,7 @@ jobs:
       - run: npm run assets
       - run: node scripts/prepare-stockfish-source.mjs
       - run: npm run lint
+      - run: npm run format:check
       - run: npm test
       - run: npx playwright install --with-deps chromium firefox
       - run: npm run test:e2e

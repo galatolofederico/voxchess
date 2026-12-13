@@ -1,12 +1,14 @@
 # Microphone and endpointing
 
-Both capture modes use the same local `vad-web` AudioWorklet. The browser requests one audio channel, echo cancellation, noise suppression and configurable automatic gain control. The worklet converts the device's sample rate to 16 kHz. The destination gain stays at zero to avoid microphone monitoring.
+Both capture modes use the same local `vad-web` AudioWorklet. The browser requests one audio channel, echo cancellation, noise suppression and automatic gain control. Automatic gain is enabled by default and can be turned off in game setup; the browser owns the actual device processing. The worklet converts the device's sample rate to 16 kHz. The destination gain stays at zero to avoid microphone monitoring.
 
-Hands-free mode uses the packaged Silero v5 weights with single-threaded ONNX Runtime WASM. The capture adapter feeds the `vad-web` frame processor in sequence and tracks segment boundaries. The starting parameters are 416 ms of trailing silence, 192 ms of detected speech, and up to 256 ms of pre-roll. Utterances that reach eight seconds before ending are discarded. The detector waits for fresh silence before accepting another command.
+Hands-free mode uses the packaged Silero v5 weights with single-threaded ONNX Runtime WASM. The capture adapter feeds the `vad-web` frame processor in sequence and tracks segment boundaries. The starting parameters are 416 ms of trailing silence, 192 ms of detected speech, and up to 256 ms of pre-roll. Utterances that reach eight seconds before ending are discarded. The detector waits for fresh silence before accepting another command. The `?mic=1` page exposes endpoint, speech, silence, pre-roll, and minimum-speech controls for empirical tuning; changes apply on the next microphone start.
 
 Push-to-talk mode loads the worklet, collects audio while the button is held, and captures a 30 ms tail after release. It caps the clip at eight seconds and skips taps under 100 ms. It works without the Silero model.
 
 The session pauses input during recognition, engine work and playback. Pausing disables the microphone track, disconnects the capture worklet and discards buffered audio. Resuming creates a fresh worklet. Worklet identity and a listening generation guard delayed frame callbacks. Disposal releases the track, worklet, audio context and Silero session. Permission failures and detached microphones are reported to the game session.
+
+Open `?mic=1` from the application URL for a standalone diagnostic page. It captures through the same input adapter, shows the RMS level and a short level history, lists VAD and lifecycle events with elapsed time, and summarizes each finalized utterance by duration, peak and RMS. It supports hands-free, push-to-talk, pause and resume. Raw samples are summarized and discarded; the page does not persist audio or transcripts.
 
 ## Verification
 

@@ -8,7 +8,7 @@ Play Stockfish by speaking English or Italian while moving pieces on a physical 
 2. Select your language, side and input mode. Start the game and allow microphone access for voice play.
 3. Speak on your turn. Try “pawn to e four” in English or “di due in di quattro” in Italian. The engine announces the origin and destination of its reply.
 4. Use **Physical board** to hide the app board. Say “repeat” or “ripeti” to hear the last engine move. Undo rewinds the latest human move and its reply.
-5. Export the game as PGN from the game controls.
+5. Export the game as PGN from the game controls. Use **Save game** to keep a PGN copy in this browser; saved games appear in setup and never include audio or transcripts.
 
 A move recognized only with the chess vocabulary prompts you to confirm. Enable move confirmation to hear every proposed move before it is executed. Enable the ready acknowledgment if you want to tell the app when the physical board is updated. See the [English and Italian command reference](docs/voice-commands.md).
 
@@ -26,7 +26,7 @@ npm run build
 npm run preview
 ```
 
-Open the URL Vite prints. The production preview enables service worker testing. Use `npm run dev` for iterative development. Add `?audio=1` for the speech token playground.
+Open the URL Vite prints. The production preview enables service worker testing. Use `npm run dev` for iterative development. Add `?audio=1` for the speech token playground or `?mic=1` for the microphone and VAD diagnostics page.
 
 Deploy `dist/` on an HTTPS static host. The default relative base supports project URLs. To set a fixed prefix, use `npm run build -- --base /voxchess/`. Run `node scripts/prepare-stockfish-source.mjs` before the release build to include Stockfish's corresponding source. The included Pages workflow builds the release artifact on `main`. Set the repository’s Pages source to **GitHub Actions** when deploying there.
 

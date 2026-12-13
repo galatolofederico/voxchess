@@ -21,6 +21,7 @@ export interface GameSettings {
   volume: number;
   spacingMs: number;
   inputMode: "hands-free" | "push-to-talk" | "text";
+  autoGainControl: boolean;
   confirmMoves: boolean;
   acknowledgeMoves: boolean;
 }
@@ -33,6 +34,7 @@ export const defaultSettings: GameSettings = {
   volume: 0.85,
   spacingMs: 45,
   inputMode: "hands-free",
+  autoGainControl: true,
   confirmMoves: false,
   acknowledgeMoves: false,
 };
@@ -49,6 +51,7 @@ export interface SessionSnapshot {
   transcript: string;
   announcement: string;
   muted: boolean;
+  confidence?: number;
   voice: "disabled" | "loading" | "ready" | "failed";
   voiceProgress: number;
   error?: string;

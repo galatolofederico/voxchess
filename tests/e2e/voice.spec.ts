@@ -139,3 +139,28 @@ test("plays Italian push-to-talk turns after an offline reload", async ({
     /da [a-h][1-8]/,
   );
 });
+
+test("summarizes microphone levels, VAD events and finalized segments", async ({
+  page,
+}) => {
+  test.setTimeout(80_000);
+  await emulateInput(page);
+  await page.goto("?mic=1");
+  await expect(
+    page.getByRole("heading", { name: "Microphone diagnostics" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Start microphone" }).click();
+  const status = page.getByTestId("mic-status");
+  await expect(status).toHaveAttribute("data-state", "listening", {
+    timeout: 60_000,
+  });
+  await playIntoMicrophone(page, "en-e2e4");
+  await expect(page.getByTestId("mic-events")).toContainText("speech_end", {
+    timeout: 15_000,
+  });
+  await expect(page.getByTestId("mic-events")).toContainText(
+    "vad_segment_ready",
+  );
+  await expect(page.getByTestId("mic-segments")).toContainText("Segment 1");
+  await expect(page.getByTestId("mic-segments")).toContainText("Duration:");
+});

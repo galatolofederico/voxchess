@@ -10,6 +10,7 @@ VoxChess runs in a static browser tab. English and Italian are first-release lan
 | Recognition   | `src/speech/recognition/`, recognition worker and benchmark      |
 | Microphone    | `src/speech/input/`, microphone worklet                          |
 | Frontend      | `src/ui/`                                                        |
+| Storage       | `src/storage/`                                                   |
 | Integration   | `src/contracts/`, `src/session/`, app entry, static distribution |
 
 ## Turn lifecycle
@@ -31,10 +32,14 @@ The session owns the position, pending confirmation and active operation. It app
 
 Speech capture and typed commands share the legal resolver. The worker's unrestricted recognition can produce a command directly. A candidate available only through the static chess vocabulary requires a spoken or typed confirmation before it changes the position. When multiple legal moves match, the session announces the origin choices or the need for a promotion piece and listens for a complete move.
 
-The microphone is gated during initialization, recognition, engine search and announcement playback. Captured frames carry a listening-generation ID. The input clears its buffers when the gate closes and ignores callbacks from earlier generations. The guard interval starts after the Web Audio source nodes finish.
+The microphone is gated during initialization, recognition, engine search and announcement playback. Capture worklet identity and a listening-generation counter invalidate pause/resume races. The input clears its buffers when the gate closes and ignores callbacks from earlier generations. The guard interval starts after the Web Audio source nodes finish.
+
+Two development pages reuse the production modules: `?audio=1` auditions speech tokens through the same Web Audio scheduler, and `?mic=1` exercises the capture adapter with level history, VAD events and segment summaries. Neither page uploads or persists audio.
 
 ## Static deployment and data
 
 The release script stages single-threaded engine and model assets. The Vite build creates a versioned service worker containing the exact URL, byte length and SHA-256 digest of every required file. The worker first verifies the application shell. When asked to download the runtime inventory, it verifies each model, engine file and speech clip before caching it. The offline indicator checks that every required cache entry is present. The worker's cache names include the deployment scope, allowing project-path hosting.
 
 The chess position, microphones, transcripts, and timing samples live in the tab's memory. VoxChess keeps a bounded diagnostic log and exports PGN through a user-initiated download. The application stores verified distribution assets in Cache Storage.
+
+The optional game archive writes to IndexedDB only after the player selects **Save game**. It stores the PGN and basic metadata (saved time, language, side, ply count) in the browser. It never stores microphone audio or transcripts, and starting a new game or exporting PGN does not write to the archive.

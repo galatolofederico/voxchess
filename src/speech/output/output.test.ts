@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ChessGame } from "../../chess";
 import type { ChessMove, Language } from "../../contracts";
 import {
   moveTokens,
@@ -109,6 +110,38 @@ describe("speech vocabulary", () => {
       "Unexpected speech clip count",
     );
   });
+
+  it.each(["en", "it"] as const)(
+    "can announce every generated move with %s tokens",
+    (language) => {
+      const vocabulary = new Set(speechTokens(language));
+      const positions = [
+        new ChessGame(
+          "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+        ),
+        new ChessGame("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"),
+        new ChessGame("4k3/P7/8/8/8/8/8/4K3 w - - 0 1"),
+      ];
+      for (const game of positions) {
+        for (const candidate of game.legalMoves()) {
+          for (const token of moveTokens(candidate)) {
+            expect(vocabulary.has(token), `${candidate.uci}/${token}`).toBe(
+              true,
+            );
+          }
+        }
+      }
+      // En passant is legal only after a double pawn push.
+      const enPassant = new ChessGame("4k3/3p4/8/4P3/8/8/8/4K3 b - - 0 1");
+      enPassant.apply("d7d5");
+      const capture = enPassant
+        .legalMoves()
+        .find((candidate) => candidate.uci === "e5d6");
+      expect(capture).toBeDefined();
+      for (const token of moveTokens(capture!))
+        expect(vocabulary.has(token), token).toBe(true);
+    },
+  );
 });
 
 class FakeSource {

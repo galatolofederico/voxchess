@@ -201,6 +201,31 @@ describe("move constraints", () => {
       }
     }
   });
+
+  it("keeps every legal move expressible from representative positions", () => {
+    const positions = [
+      new ChessGame(
+        "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+      ),
+      new ChessGame("4k3/3p4/8/4P3/8/8/8/4K3 b - - 0 1"),
+      new ChessGame("8/P7/8/8/8/8/7p/4K2k w - - 0 1"),
+      new ChessGame("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"),
+      new ChessGame("4k3/8/8/8/8/1N3N2/8/4K3 w - - 0 1"),
+    ];
+    for (const game of positions) {
+      const legal = game.legalMoves();
+      for (const language of ["en", "it"] satisfies Language[]) {
+        const resolver = createCommandResolver(language);
+        for (const candidate of legal) {
+          for (const phrase of spokenMoveForms(candidate, language)) {
+            expect(resolver.resolve(phrase, legal)).toEqual(
+              move(candidate.uci),
+            );
+          }
+        }
+      }
+    }
+  });
 });
 
 describe("controls and safe rejection", () => {

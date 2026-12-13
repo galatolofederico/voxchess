@@ -95,4 +95,21 @@ describe("ChessGame", () => {
     expect(game.outcome()).toBeNull();
     expect(game.pgn("1-0")).toMatch(/1-0$/);
   });
+
+  it("detects fivefold repetition and the automatic seventy-five-move draw", () => {
+    const repeated = new ChessGame();
+    const cycle = ["g1f3", "g8f6", "f3g1", "f6g8"];
+    for (const move of [...cycle, ...cycle, ...cycle, ...cycle])
+      repeated.apply(move);
+    expect(repeated.outcome()).toEqual({
+      kind: "draw",
+      reason: "fivefold-repetition",
+    });
+
+    const long = new ChessGame("7k/8/8/8/8/8/8/R5K1 w - - 150 1");
+    expect(long.outcome()).toEqual({
+      kind: "draw",
+      reason: "seventy-five-move",
+    });
+  });
 });

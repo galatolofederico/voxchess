@@ -76,6 +76,7 @@ class WorkerProbe {
   terminate = vi.fn();
   messages: Record<string, unknown>[] = [];
   onAudioChunk?: () => void;
+  partial?: string;
 
   constructor(private readonly replies: string[]) {}
 
@@ -87,7 +88,13 @@ class WorkerProbe {
       if (message.action === "load")
         this.onmessage?.({ data: { event: "load", result: true } });
       if (message.action === "audioChunk") {
-        this.onmessage?.({ data: { event: "partialresult", recognizerId } });
+        this.onmessage?.({
+          data: {
+            event: "partialresult",
+            recognizerId,
+            result: this.partial === undefined ? {} : { text: this.partial },
+          },
+        });
       }
       if (message.action === "remove") {
         this.onmessage?.({
@@ -193,6 +200,21 @@ describe("Vosk browser worker", () => {
       expect(
         worker.messages.filter(({ action }) => action === "create"),
       ).toHaveLength(1);
+    } finally {
+      recognizer.dispose();
+    }
+  });
+
+  it("does not duplicate a partial transcript when finalizing", async () => {
+    const { recognizer, worker } = probe(["cavallo in effe tre"]);
+    worker.partial = "cavallo in";
+    try {
+      await expect(
+        recognizer.transcribe(audio, {
+          ...context,
+          legalMoves: [],
+        }),
+      ).resolves.toMatchObject({ text: "cavallo in effe tre" });
     } finally {
       recognizer.dispose();
     }

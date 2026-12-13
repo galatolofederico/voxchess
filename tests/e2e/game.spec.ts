@@ -84,6 +84,38 @@ test("downloads verified assets and completes a game after offline reload", asyn
   expect(await pgn(await download)).toMatch(/1\. e4 .+ 2\. Nf3 .+ 0-1/);
 });
 
+test("saves a PGN archive in the browser", async ({ page }) => {
+  await page.goto("./");
+  await page.getByLabel("Input mode").selectOption("text");
+  await page.getByRole("button", { name: "Start game" }).click();
+  const status = page.getByTestId("session-status");
+  const history = page.getByTestId("move-history");
+  const input = page.getByLabel("Text command");
+  await expect(status).toHaveAttribute("data-state", "listening", {
+    timeout: 20_000,
+  });
+  await input.fill("e2e4");
+  await input.press("Enter");
+  await expect(history).toContainText("e4", { timeout: 15_000 });
+  await expect(status).toHaveAttribute("data-state", "listening", {
+    timeout: 15_000,
+  });
+
+  await page.getByRole("button", { name: "Save game" }).click();
+  await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
+  await page.reload();
+  const summary = page.getByText("Saved games (1)");
+  await expect(summary).toBeVisible({ timeout: 15_000 });
+  await summary.click();
+
+  const download = page.waitForEvent("download");
+  await page
+    .locator(".vx-saved")
+    .getByRole("button", { name: /^Download / })
+    .click();
+  expect(await pgn(await download)).toMatch(/1\. e4/);
+});
+
 async function pgn(download: Download): Promise<string> {
   const path = await download.path();
   if (!path) throw new Error("Missing PGN download");

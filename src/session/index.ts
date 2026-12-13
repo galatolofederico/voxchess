@@ -62,7 +62,6 @@ export class ChessSession {
   private recognizer?: SpeechRecognizer;
   private inputTail = Promise.resolve();
   private confirmation?: Confirmation;
-  private clarification?: readonly ChessMove[];
   private lastEngineMove?: ChessMove;
   private readyPending = false;
   private finished = false;
@@ -244,6 +243,7 @@ export class ChessSession {
     const signal = this.begin();
     this.speechEndedAt = undefined;
     this.setState("resolving");
+    this.update({ confidence: undefined });
     await this.run(signal, () => this.resolve(text, signal));
   }
 
@@ -259,6 +259,7 @@ export class ChessSession {
     const signal = this.begin();
     const positionRevision = this.game.position().revision;
     this.setState("recognizing");
+    this.update({ confidence: undefined });
     await this.run(signal, async () => {
       await this.syncInput();
       if (signal.aborted) return;
@@ -283,7 +284,10 @@ export class ChessSession {
       }
       if (signal.aborted || positionRevision !== this.game.position().revision)
         return;
-      this.update({ asrMs: this.mark("asr_end") - start });
+      this.update({
+        asrMs: this.mark("asr_end") - start,
+        confidence: result.confidence,
+      });
       this.setState("resolving");
       await this.resolve(result.text, signal, result.requiresConfirmation);
     });
@@ -295,10 +299,7 @@ export class ChessSession {
     requireConfirmation = false,
   ): Promise<void> {
     const started = performance.now();
-    const result = this.deps.resolver.resolve(
-      text,
-      this.clarification ?? this.game.legalMoves(),
-    );
+    const result = this.deps.resolver.resolve(text, this.game.legalMoves());
     this.update({
       transcript: text,
       resolutionMs: this.mark("command_resolved") - started,
@@ -308,7 +309,6 @@ export class ChessSession {
       return;
     }
     if (result.status === "ambiguous") {
-      this.clarification = result.candidates;
       const origins = [...new Set(result.candidates.map((move) => move.from))];
       await this.speak(
         origins.length > 1 ? ["which_piece", ...origins] : ["which_promotion"],
@@ -340,7 +340,6 @@ export class ChessSession {
         );
         break;
       case "undo":
-        this.clarification = undefined;
         this.confirmation = undefined;
         this.readyPending = false;
         await this.undo(signal);
@@ -349,7 +348,6 @@ export class ChessSession {
         this.readyPending = false;
         break;
       case "cancel":
-        this.clarification = undefined;
         this.confirmation = undefined;
         await this.speak(["cancelled"], signal);
         break;
@@ -381,7 +379,6 @@ export class ChessSession {
       case "new-game":
       case "resign":
         if (command.kind === "resign" && this.finished) break;
-        this.clarification = undefined;
         this.confirmation = command;
         await this.speak(
           [command.kind === "resign" ? "confirm_resign" : "confirm_new_game"],
@@ -389,7 +386,6 @@ export class ChessSession {
         );
         break;
       case "move":
-        this.clarification = undefined;
         if (
           this.finished ||
           this.game.position().turn !== this.settings.color ||
@@ -426,7 +422,7 @@ export class ChessSession {
       (move) => move.color === this.settings.color,
     );
     if (humanIndex < 0) {
-      await this.speak(["no_move"], signal);
+      await this.speak(["nothing_to_undo"], signal);
       return;
     }
     this.finished = false;
@@ -567,6 +563,9 @@ export class ChessSession {
       if (!signal.aborted) {
         this.update({ error: errorText(error) });
         this.setState("error");
+        // A voice-first game should not fail silently on a physical board.
+        // Speech output may be the component that failed, so ignore its error.
+        void this.deps.output.speak(["error"], signal).catch(() => undefined);
       }
     }
   }

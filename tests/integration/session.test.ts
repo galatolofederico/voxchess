@@ -86,6 +86,33 @@ describe("voice-safe game session", () => {
     expect(session.getSnapshot().moves).toHaveLength(0);
   });
 
+  it("accepts a different legal move after an ambiguous prompt", async () => {
+    const game = new ChessGame("4k3/8/8/8/8/1N3N2/4P3/4K3 w - - 0 1");
+    const { session, speak, bestMove } = fixture({ game });
+    await session.start();
+    await session.submitText("knight to d4");
+    expect(speak).toHaveBeenLastCalledWith(
+      ["which_piece", "b3", "f3"],
+      expect.any(AbortSignal),
+    );
+    bestMove.mockResolvedValueOnce("e8d8");
+    await session.submitText("pawn to e4");
+    expect(session.getSnapshot().moves.map(({ uci }) => uci)).toEqual([
+      "e2e4",
+      "e8d8",
+    ]);
+  });
+
+  it("announces the undo-specific message when there is nothing to take back", async () => {
+    const { session, speak } = fixture();
+    await session.start();
+    await session.submitText("undo");
+    expect(speak).toHaveBeenLastCalledWith(
+      ["nothing_to_undo"],
+      expect.any(AbortSignal),
+    );
+  });
+
   it("invalidates an old engine response on new game", async () => {
     const { session, bestMove } = fixture();
     await session.start();
@@ -248,12 +275,13 @@ describe("voice-safe game session", () => {
   });
 
   it("reports worker errors and never applies an illegal engine response", async () => {
-    const { session, bestMove } = fixture();
+    const { session, bestMove, speak } = fixture();
     await session.start();
     bestMove.mockResolvedValueOnce("a1a8");
     await session.submitText("e4");
     expect(session.getSnapshot().state).toBe("error");
     expect(session.getSnapshot().moves.map(({ uci }) => uci)).toEqual(["e2e4"]);
+    expect(speak).toHaveBeenLastCalledWith(["error"], expect.any(AbortSignal));
   });
 
   it("announces checkmate with the correct side and exports the final result", async () => {

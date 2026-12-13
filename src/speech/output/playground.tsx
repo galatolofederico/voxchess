@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Language } from "../../contracts";
 import { tokenText, WebAudioSpeechOutput } from "./index";
+import type { PlaybackTiming } from "./index";
 
 const labels = {
   en: {
@@ -12,6 +13,9 @@ const labels = {
     stop: "Stop",
     playing: "Playing…",
     finished: "Playback finished.",
+    firstAudio: "Time to first audio",
+    playback: "Playback",
+    total: "Total",
   },
   it: {
     title: "Prova audio",
@@ -22,6 +26,9 @@ const labels = {
     stop: "Ferma",
     playing: "Riproduzione in corso…",
     finished: "Riproduzione terminata.",
+    firstAudio: "Tempo al primo audio",
+    playback: "Riproduzione",
+    total: "Totale",
   },
 };
 
@@ -29,6 +36,7 @@ export function AudioPlayground() {
   const [language, setLanguage] = useState<Language>("en");
   const [sequence, setSequence] = useState("knight from g1 to f3 check");
   const [status, setStatus] = useState("");
+  const [timing, setTiming] = useState<PlaybackTiming>();
   const output = useRef<WebAudioSpeechOutput | null>(null);
   const generation = useRef(0);
 
@@ -50,9 +58,13 @@ export function AudioPlayground() {
     if (!speech || tokens.length === 0) return;
     const run = ++generation.current;
     setStatus(text.playing);
+    setTiming(undefined);
     try {
       await Promise.all([speech.resume(), speech.speak(tokens)]);
-      if (run === generation.current) setStatus(text.finished);
+      if (run === generation.current) {
+        setTiming(speech.lastTiming);
+        setStatus(text.finished);
+      }
     } catch (error) {
       if (run === generation.current) setStatus(String(error));
     }
@@ -71,6 +83,7 @@ export function AudioPlayground() {
           onChange={(event) => {
             setLanguage(event.currentTarget.value === "it" ? "it" : "en");
             setStatus("");
+            setTiming(undefined);
           }}
         >
           <option value="en">English</option>
@@ -101,12 +114,22 @@ export function AudioPlayground() {
             generation.current += 1;
             output.current?.stop();
             setStatus("");
+            setTiming(undefined);
           }}
         >
           {text.stop}
         </button>
       </form>
       <p role="status">{status}</p>
+      {timing && (
+        <p>
+          {text.firstAudio}:{" "}
+          {Math.round(timing.scheduledStartAt - timing.requestedAt)} ms ·{" "}
+          {text.playback}:{" "}
+          {Math.round(timing.endedAt - timing.scheduledStartAt)} ms ·{" "}
+          {text.total}: {Math.round(timing.endedAt - timing.requestedAt)} ms
+        </p>
+      )}
     </main>
   );
 }

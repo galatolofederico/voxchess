@@ -12,6 +12,7 @@ import { assetUrl } from "../contracts/assets";
 import {
   downloadOffline,
   getOfflineSnapshot,
+  retryOffline,
   subscribeOffline,
 } from "../offline";
 import { defaultSettings } from "../session";
@@ -21,6 +22,8 @@ import type {
   SessionSnapshot,
   SessionState,
 } from "../session";
+import { createGameStore } from "../storage";
+import type { GameStore, StoredGame } from "../storage";
 import { Board } from "./board";
 import {
   copy,
@@ -48,13 +51,65 @@ export function App({ createSession }: AppProps) {
   const [settings, setSettings] = useState<GameSettings>(defaultSettings);
   const [session, setSession] = useState<ChessSession>();
   const [error, setError] = useState("");
+  const [savedGames, setSavedGames] = useState<StoredGame[]>([]);
+  const [canSave, setCanSave] = useState(false);
   const active = useRef<ChessSession | undefined>(undefined);
+  const store = useRef<GameStore | null>(null);
   const t = copy[settings.language];
 
   useEffect(() => () => active.current?.dispose(), []);
   useEffect(() => {
     document.documentElement.lang = settings.language;
   }, [settings.language]);
+  useEffect(() => {
+    let live = true;
+    void createGameStore()
+      .then(async (created) => {
+        if (!live) return;
+        store.current = created;
+        setCanSave(Boolean(created));
+        if (created) {
+          const records = await created.list();
+          if (live) setSavedGames(records);
+        }
+      })
+      .catch(() => {
+        if (live) setCanSave(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  async function saveGame(current: ChessSession): Promise<boolean> {
+    const archive = store.current;
+    if (!archive) return false;
+    const snapshot = current.getSnapshot();
+    try {
+      await archive.save({
+        savedAt: new Date().toISOString(),
+        pgn: current.pgn(),
+        language: settings.language,
+        color: settings.color,
+        moves: snapshot.moves.length,
+      });
+      setSavedGames(await archive.list());
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function removeSavedGame(id: number): Promise<void> {
+    const archive = store.current;
+    if (!archive) return;
+    try {
+      await archive.remove(id);
+      setSavedGames(await archive.list());
+    } catch {
+      // The archive is optional; a storage failure must not affect play.
+    }
+  }
 
   function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,7 +158,12 @@ export function App({ createSession }: AppProps) {
         </div>
       </header>
       {session ? (
-        <Game session={session} settings={settings} />
+        <Game
+          session={session}
+          settings={settings}
+          canSave={canSave}
+          saveGame={() => saveGame(session)}
+        />
       ) : (
         <main className="vx-layout vx-setup">
           <section className="vx-setup-card">
@@ -114,6 +174,11 @@ export function App({ createSession }: AppProps) {
               update={setSettings}
               start={start}
               error={error}
+            />
+            <SavedGames
+              games={savedGames}
+              language={settings.language}
+              remove={removeSavedGame}
             />
           </section>
           <div className="vx-preview">
@@ -128,6 +193,7 @@ export function App({ createSession }: AppProps) {
       )}
       <footer className="vx-footer">
         <a href="?audio=1">{t.audioTool}</a>
+        <a href="?mic=1">{t.micTool}</a>
         <a href={assetUrl("third-party.html")}>{t.notices}</a>
       </footer>
     </div>
@@ -151,12 +217,15 @@ function OfflinePanel({ language }: { language: Language }) {
         <span className="vx-dot" aria-hidden="true" />
         {offlineText[language][status.state]}
       </div>
-      {status.available &&
-        (status.state === "shell" || status.state === "error") && (
-          <button className="vx-text-button" onClick={downloadOffline}>
-            {status.state === "error" ? t.retry : t.download}
-          </button>
-        )}
+      {(status.state === "error" ||
+        (status.available && status.state === "shell")) && (
+        <button
+          className="vx-text-button"
+          onClick={status.state === "error" ? retryOffline : downloadOffline}
+        >
+          {status.state === "error" ? t.retry : t.download}
+        </button>
+      )}
       {status.state === "downloading" && (
         <div className="vx-loading">
           <progress
@@ -285,6 +354,16 @@ function SetupForm({ settings, update, start, error }: SetupFormProps) {
         <label>
           <input
             type="checkbox"
+            checked={settings.autoGainControl}
+            onChange={(event) =>
+              set("autoGainControl", event.currentTarget.checked)
+            }
+          />{" "}
+          {t.autoGain}
+        </label>
+        <label>
+          <input
+            type="checkbox"
             checked={settings.confirmMoves}
             onChange={(event) =>
               set("confirmMoves", event.currentTarget.checked)
@@ -313,6 +392,69 @@ function SetupForm({ settings, update, start, error }: SetupFormProps) {
         <span aria-hidden="true">→</span>
       </button>
     </form>
+  );
+}
+
+function SavedGames({
+  games,
+  language,
+  remove,
+}: {
+  games: readonly StoredGame[];
+  language: Language;
+  remove(id: number): Promise<void>;
+}) {
+  if (!games.length) return null;
+  const t = copy[language];
+  const sorted = [...games].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  return (
+    <details className="vx-saved">
+      <summary>
+        {t.savedGames} ({games.length})
+      </summary>
+      <p className="vx-muted">{t.savedHint}</p>
+      <ol>
+        {sorted.map((game, index) => {
+          const date = new Date(game.savedAt);
+          const when = Number.isNaN(date.valueOf())
+            ? game.savedAt
+            : new Intl.DateTimeFormat(language, {
+                dateStyle: "medium",
+                timeStyle: "short",
+              }).format(date);
+          return (
+            <li key={game.id ?? index}>
+              <div>
+                <strong>{when}</strong>
+                <span>
+                  {game.color === "w" ? t.white : t.black} · {game.moves}{" "}
+                  {t.plies}
+                </span>
+              </div>
+              <div className="vx-saved-actions">
+                <button
+                  type="button"
+                  onClick={() => downloadPgn(game.pgn)}
+                  aria-label={`${t.downloadSaved} ${when}`}
+                >
+                  {t.downloadSaved}
+                </button>
+                {game.id !== undefined && (
+                  <button
+                    type="button"
+                    className="vx-text-button"
+                    onClick={() => void remove(game.id!)}
+                    aria-label={`${t.deleteSaved} ${when}`}
+                  >
+                    {t.deleteSaved}
+                  </button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </details>
   );
 }
 
@@ -358,18 +500,29 @@ function Slider({
 function Game({
   session,
   settings,
+  canSave,
+  saveGame,
 }: {
   session: ChessSession;
   settings: GameSettings;
+  canSave: boolean;
+  saveGame(): Promise<boolean>;
 }) {
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot);
   const [physical, setPhysical] = useState(false);
   const [showLatest, setShowLatest] = useState(true);
+  const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const t = copy[settings.language];
   const language = settings.language;
   const lastMove = snapshot.moves.at(-1);
   const playReady = commandStates.has(snapshot.state);
   const microphone = snapshot.voice === "ready" && !snapshot.muted;
+
+  useEffect(() => {
+    setSaved(false);
+    setSaveError("");
+  }, [snapshot.moves.length]);
 
   return (
     <main className={`vx-layout vx-game ${physical ? "vx-game-physical" : ""}`}>
@@ -479,7 +632,40 @@ function Game({
             <button type="button" onClick={() => downloadPgn(session.pgn())}>
               {t.pgn}
             </button>
+            {canSave && (
+              <button
+                type="button"
+                disabled={!snapshot.moves.length || saved}
+                onClick={() => {
+                  void saveGame().then((ok) => {
+                    setSaved(ok);
+                    setSaveError(ok ? "" : t.saveFailed);
+                  });
+                }}
+              >
+                {saved ? t.saved : t.save}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={!playReady}
+              onClick={() => void session.submitText(t.newGameCommand)}
+            >
+              {t.newGame}
+            </button>
+            <button
+              type="button"
+              disabled={!playReady || snapshot.state === "game-over"}
+              onClick={() => void session.submitText(t.resignCommand)}
+            >
+              {t.resign}
+            </button>
           </div>
+          {saveError && (
+            <p className="vx-problem" role="alert">
+              {saveError}
+            </p>
+          )}
           {snapshot.state === "awaiting-confirmation" && (
             <div className="vx-controls">
               <button
@@ -792,6 +978,14 @@ function Diagnostics({
         <div>
           <dt>{t.backend}</dt>
           <dd>{snapshot.voice === "disabled" ? "—" : t.backendName}</dd>
+        </div>
+        <div>
+          <dt>{t.confidence}</dt>
+          <dd>
+            {snapshot.confidence === undefined
+              ? "—"
+              : `${Math.round(snapshot.confidence * 100)}%`}
+          </dd>
         </div>
         <div>
           <dt>{t.vad}</dt>

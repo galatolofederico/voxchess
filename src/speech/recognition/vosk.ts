@@ -16,14 +16,18 @@ interface VoskWord {
 }
 
 export interface VoskTranscript {
-  text: string;
+  text?: string;
   result?: VoskWord[];
 }
 
 type WorkerReply =
   | { event: "load"; result: boolean }
   | { event: "result"; recognizerId: string; result: VoskTranscript }
-  | { event: "partialresult"; recognizerId: string }
+  | {
+      event: "partialresult";
+      recognizerId: string;
+      result?: VoskTranscript;
+    }
   | { event: "error"; recognizerId?: string; error: string };
 
 type WorkerAction =
@@ -144,14 +148,26 @@ class VoskWorker {
     );
     if (final.event !== "result")
       throw new Error("Vosk returned an invalid final result");
-    if (interim.event !== "result") return final.result;
-    return {
-      text: [interim.result.text, final.result.text].filter(Boolean).join(" "),
-      result: [
-        ...(interim.result.result ?? []),
-        ...(final.result.result ?? []),
-      ],
-    };
+    if (interim.event === "result") {
+      return {
+        text: [interim.result.text, final.result.text]
+          .filter(Boolean)
+          .join(" "),
+        result: [
+          ...(interim.result.result ?? []),
+          ...(final.result.result ?? []),
+        ],
+      };
+    }
+    // A partial belongs to the utterance finalized by remove; keeping both
+    // would duplicate words. FinalResult is authoritative when it has text.
+    if (
+      interim.event === "partialresult" &&
+      interim.result?.text &&
+      !final.result.text
+    )
+      return { ...interim.result, text: interim.result.text };
+    return { ...final.result, text: final.result.text ?? "" };
   }
 
   dispose(error: Error = cancelled()): void {
@@ -195,12 +211,14 @@ export function selectVoskTranscript(
   resolver: CommandResolver,
   context?: RecognitionContext,
 ): Pick<RecognitionResult, "text" | "confidence" | "requiresConfirmation"> {
-  const unchanged = { text: direct.text, confidence: confidence(direct) };
-  if (!context?.legalMoves.length || constrained.text.includes("[unk]"))
+  const directText = direct.text ?? "";
+  const constrainedText = constrained.text ?? "";
+  const unchanged = { text: directText, confidence: confidence(direct) };
+  if (!context?.legalMoves.length || constrainedText.includes("[unk]"))
     return unchanged;
 
-  const original = resolver.resolve(direct.text, context.legalMoves);
-  const hint = resolver.resolve(constrained.text, context.legalMoves);
+  const original = resolver.resolve(directText, context.legalMoves);
+  const hint = resolver.resolve(constrainedText, context.legalMoves);
   if (hint.status !== "resolved" || hint.command.kind !== "move")
     return unchanged;
   if (original.status === "resolved") {
@@ -211,7 +229,7 @@ export function selectVoskTranscript(
   }
   if (original.status === "ambiguous") return unchanged;
   return {
-    text: constrained.text,
+    text: constrainedText,
     confidence: confidence(constrained),
     requiresConfirmation: true,
   };
@@ -304,8 +322,9 @@ export class VoskRecognizer implements SpeechRecognizer {
   ): Promise<RecognitionResult> {
     const started = performance.now();
     const direct = await worker.transcribe(audio);
+    const directText = direct.text ?? "";
     const resolved = this.resolver.resolve(
-      direct.text,
+      directText,
       context?.legalMoves ?? [],
     );
     const usingConstrained =
@@ -314,10 +333,10 @@ export class VoskRecognizer implements SpeechRecognizer {
       resolved.status !== "ambiguous" &&
       !(resolved.status === "resolved" && resolved.command.kind !== "move");
     let result: Omit<RecognitionResult, "inferenceMs"> = {
-      text: direct.text,
+      text: directText,
       confidence: confidence(direct),
     };
-    if (usingConstrained && direct.text.trim()) {
+    if (usingConstrained && directText.trim()) {
       result = selectVoskTranscript(
         direct,
         await worker.transcribe(audio, this.grammar),

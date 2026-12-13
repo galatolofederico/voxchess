@@ -16,7 +16,9 @@ export type GameOutcome =
         | "stalemate"
         | "insufficient-material"
         | "repetition"
-        | "fifty-move-rule";
+        | "fivefold-repetition"
+        | "fifty-move-rule"
+        | "seventy-five-move";
     };
 
 type PgnResult = "*" | "1-0" | "0-1" | "1/2-1/2";
@@ -48,11 +50,23 @@ export class ChessGame {
   private readonly board: Chess;
   private readonly initialFen: string;
   private readonly history: ChessMove[] = [];
+  private readonly repetitions = new Map<string, number>();
   private revision = 0;
 
   constructor(fen?: string) {
     this.board = new Chess(fen);
     this.initialFen = this.board.fen();
+    this.adjustRepetition(this.positionKey(), 1);
+  }
+
+  private positionKey(): string {
+    return this.board.fen().split(" ").slice(0, 4).join(" ");
+  }
+
+  private adjustRepetition(key: string, delta: 1 | -1): void {
+    const count = (this.repetitions.get(key) ?? 0) + delta;
+    if (count > 0) this.repetitions.set(key, count);
+    else this.repetitions.delete(key);
   }
 
   position(): Position {
@@ -91,12 +105,15 @@ export class ChessGame {
     const move = describe(this.board.move({ from, to, promotion }));
     this.history.push(move);
     this.revision += 1;
+    this.adjustRepetition(this.positionKey(), 1);
     return { ...move };
   }
 
   undo(): ChessMove | null {
+    if (!this.board.history().length) return null;
+    const undone = this.positionKey();
     if (!this.board.undo()) return null;
-
+    this.adjustRepetition(undone, -1);
     this.revision += 1;
     return this.history.pop()!;
   }
@@ -115,6 +132,10 @@ export class ChessGame {
     if (this.board.isStalemate()) return { kind: "draw", reason: "stalemate" };
     if (this.board.isInsufficientMaterial())
       return { kind: "draw", reason: "insufficient-material" };
+    if ((this.repetitions.get(this.positionKey()) ?? 0) >= 5)
+      return { kind: "draw", reason: "fivefold-repetition" };
+    const halfmove = Number(this.board.fen().split(" ")[4]);
+    if (halfmove >= 150) return { kind: "draw", reason: "seventy-five-move" };
     if (this.board.isThreefoldRepetition())
       return { kind: "draw", reason: "repetition" };
     if (this.board.isDrawByFiftyMoves())
