@@ -50,3 +50,10 @@ Headless Chromium 153.0.8010.12 and Firefox 159.0 on Fedora Linux x86-64, Intel 
 | Firefox  | Italian  |    608 ms |      957 ms |  1333 ms |            0.558 |    136% |
 
 The lexical errors were identical across these browser runs. A second Chromium pass with the production command resolver matched 1 of 9 English actions (repeat) and 0 of 9 Italian actions. It resolved none of the 11 negative clips to a legal move. For example, Whisper rendered the eSpeak `Knight to F three` clip as `3`, and `Cavallo in effe tre` as `Come allo effetto.` Long hallucinations can push normalized WER above 100%. The median target of 500 ms was missed, and the p95 target of 1.5 s was met for this corpus. There are no human positive clips in the bundled corpus, so these results do not establish hands-free reliability across speakers, accents or microphones.
+
+A second Chromium comparison used Kokoro `af_heart` and `if_sara` with the same texts and negative controls. Six of nine English commands and one of nine Italian commands resolved correctly. The remaining positives yielded no action. Across 11 negatives, zero resolved to moves. These results miss the accuracy target in both languages.
+
+| Language | Cold init | Warm median | Warm p95 | Real-time factor | Raw WER | Correct actions |
+| -------- | --------: | ----------: | -------: | ---------------: | ------: | --------------: |
+| English  |   1062 ms |      890 ms |   969 ms |            0.611 |     58% |             6/9 |
+| Italian  |    767 ms |      909 ms |  1015 ms |            0.665 |     70% |             1/9 |
