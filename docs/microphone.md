@@ -8,7 +8,7 @@ Push-to-talk mode loads the worklet, collects audio while the button is held, an
 
 The session pauses input during recognition, engine work and playback. Pausing disables the microphone track, disconnects the capture worklet and discards buffered audio. Resuming creates a fresh worklet. Worklet identity and a listening generation guard delayed frame callbacks. Disposal releases the track, worklet, audio context and Silero session. Permission failures and detached microphones are reported to the game session.
 
-Open `?mic=1` from the application URL for a standalone diagnostic page. It captures through the same input adapter, shows the RMS level and a short level history, lists VAD and lifecycle events with elapsed time, and summarizes each finalized utterance by duration, peak and RMS. It supports hands-free, push-to-talk, pause and resume. Raw samples are summarized and discarded; the page does not persist audio or transcripts.
+Open `?mic=1` from the application URL for a standalone diagnostic page. It captures through the same input adapter, shows the RMS level and a short level history, lists VAD, lifecycle and ASR events with elapsed time, and summarizes each finalized utterance by duration, peak and RMS. Each finalized utterance is also transcribed by the same Vosk model used in play, with word confidence and inference time, so recognition errors can be inspected against the captured segment. It supports hands-free, push-to-talk, pause and resume. Recognition stays in the tab: the page does not upload or persist audio or transcripts.
 
 ## Verification
 

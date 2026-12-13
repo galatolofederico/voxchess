@@ -250,6 +250,84 @@
   color: var(--vx-muted);
 }
 
+.vx-mic-asr-status {
+  font-size: 0.78rem;
+  color: var(--vx-muted);
+}
+
+.vx-mic-asr-status strong {
+  color: var(--vx-ink);
+}
+
+.vx-mic-asr-status[data-state="loading"] strong {
+  color: #8a5a1f;
+}
+
+.vx-mic-asr-status[data-state="ready"] strong {
+  color: #355b2d;
+}
+
+.vx-mic-asr-status[data-state="failed"] strong {
+  color: #6b2920;
+}
+
+.vx-mic-transcript {
+  display: grid;
+  gap: 0.1rem;
+  margin-top: 0.2rem;
+  padding: 0.35rem 0.5rem;
+  border-left: 3px solid #9bb58f;
+  border-radius: 0 0.3rem 0.3rem 0;
+  background: #edf1e5;
+}
+
+.vx-mic-transcript span {
+  color: var(--vx-ink);
+}
+
+.vx-mic-segments .vx-mic-transcript .vx-mic-transcript-label {
+  color: var(--vx-muted);
+  font-size: 0.66rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.vx-mic-segments .vx-mic-transcript .vx-mic-transcript-text {
+  font-size: 0.9rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.vx-mic-transcript[data-state="pending"] {
+  border-left-color: #c9c4b2;
+  background: #f2f0e6;
+}
+
+.vx-mic-segments
+  .vx-mic-transcript[data-state="pending"]
+  .vx-mic-transcript-text {
+  color: var(--vx-muted);
+  font-style: italic;
+}
+
+.vx-mic-transcript[data-state="failed"] {
+  border-left-color: #c28f80;
+  background: #f2ded7;
+}
+
+.vx-mic-segments
+  .vx-mic-transcript[data-state="failed"]
+  .vx-mic-transcript-text {
+  color: #6b2920;
+}
+
+.vx-mic-asr-meta {
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 700px) {
   .vx-mic-grid,
   .vx-mic-controls {

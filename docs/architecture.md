@@ -34,7 +34,7 @@ Speech capture and typed commands share the legal resolver. The worker's unrestr
 
 The microphone is gated during initialization, recognition, engine search and announcement playback. Capture worklet identity and a listening-generation counter invalidate pause/resume races. The input clears its buffers when the gate closes and ignores callbacks from earlier generations. The guard interval starts after the Web Audio source nodes finish.
 
-Two development pages reuse the production modules: `?audio=1` auditions speech tokens through the same Web Audio scheduler, and `?mic=1` exercises the capture adapter with level history, VAD events and segment summaries. Neither page uploads or persists audio.
+Two development pages reuse the production modules: `?audio=1` auditions speech tokens through the same Web Audio scheduler, and `?mic=1` exercises the capture adapter with level history, VAD events, segment summaries and local Vosk transcriptions. Neither page uploads or persists audio; `?mic=1` keeps its transcripts in memory until cleared or reloaded.
 
 ## Static deployment and data
 

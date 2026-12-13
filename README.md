@@ -26,7 +26,7 @@ npm run build
 npm run preview
 ```
 
-Open the URL Vite prints. The production preview enables service worker testing. Use `npm run dev` for iterative development. Add `?audio=1` for the speech token playground or `?mic=1` for the microphone and VAD diagnostics page.
+Open the URL Vite prints. The production preview enables service worker testing. Use `npm run dev` for iterative development. Add `?audio=1` for the speech token playground or `?mic=1` for the microphone, VAD and ASR diagnostics page.
 
 Deploy `dist/` on an HTTPS static host. The default relative base supports project URLs. To set a fixed prefix, use `npm run build -- --base /voxchess/`. Run `node scripts/prepare-stockfish-source.mjs` before the release build to include Stockfish's corresponding source. The included Pages workflow builds and deploys the release artifact when a `v*` tag is pushed. Set the repository's Pages source to **GitHub Actions** when deploying there.
 

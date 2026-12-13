@@ -163,4 +163,16 @@ test("summarizes microphone levels, VAD events and finalized segments", async ({
   );
   await expect(page.getByTestId("mic-segments")).toContainText("Segment 1");
   await expect(page.getByTestId("mic-segments")).toContainText("Duration:");
+  await expect(page.getByTestId("mic-asr-status")).toHaveAttribute(
+    "data-state",
+    "ready",
+    { timeout: 60_000 },
+  );
+  const transcript = page.getByTestId("mic-transcript-1");
+  await expect(transcript).toHaveAttribute("data-state", "done", {
+    timeout: 45_000,
+  });
+  const transcriptText = page.getByTestId("mic-transcript-text-1");
+  await expect(transcriptText).not.toBeEmpty();
+  await expect(transcriptText).not.toHaveText("(no speech recognized)");
 });

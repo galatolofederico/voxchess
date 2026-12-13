@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AudioSegment } from "../../contracts";
+import { VoskRecognizer } from "../recognition/vosk";
 import { BrowserMicrophone } from "./index";
 import {
   formatMilliseconds,
@@ -18,16 +19,27 @@ interface EventRow {
   elapsedMs: number;
 }
 
+type AsrStatus = "idle" | "loading" | "ready" | "failed";
+
+interface RecognitionRow {
+  status: "pending" | "done" | "failed";
+  text?: string;
+  confidence?: number;
+  inferenceMs?: number;
+  error?: string;
+}
+
 interface SegmentRow extends ReturnType<typeof summarizeSegment> {
   id: number;
   elapsedMs: number;
+  recognition?: RecognitionRow;
 }
 
 const labels = {
   en: {
     title: "Microphone diagnostics",
     intro:
-      "Inspect local capture, voice activity detection and finalized utterances. Audio never leaves this tab and is not saved.",
+      "Inspect local capture, voice activity detection, finalized utterances and Vosk transcriptions. Audio never leaves this tab and is not saved.",
     back: "Back to VoxChess",
     language: "Language",
     mode: "Input mode",
@@ -56,25 +68,35 @@ const labels = {
     silenceThreshold: "Silence threshold",
     preRoll: "Pre-roll",
     minSpeech: "Minimum speech",
-    events: "VAD and input events",
-    segments: "Finalized segments",
+    events: "VAD, input and ASR events",
+    segments: "Finalized segments and transcriptions",
     noEvents: "Events appear here after the microphone starts.",
-    noSegments:
-      "Hold a command and the finalized segment summary appears here.",
+    noSegments: "Hold a command and its transcript appears here.",
     elapsed: "Elapsed",
     duration: "Duration",
     peak: "Peak",
     rms: "RMS",
     index: "Segment",
+    transcript: "Transcript",
+    transcribing: "Transcribing…",
+    emptyTranscript: "(no speech recognized)",
+    transcriptionFailed: "Transcription failed",
+    asrModel: "ASR model",
+    asrIdle: "Not loaded",
+    asrLoading: "Loading Vosk…",
+    asrReady: "Vosk ready",
+    asrFailed: "Vosk unavailable",
+    confidence: "Confidence",
+    inference: "Recognition",
     privacy:
-      "The raw samples are summarized and discarded. Only this page's in-memory counters remain.",
+      "The Vosk model runs locally in this tab. Raw samples are transcribed and discarded; transcripts stay in memory until you clear or reload.",
     audioTool: "Audio playground",
     error: "Microphone error",
   },
   it: {
     title: "Diagnostica del microfono",
     intro:
-      "Controlla cattura locale, rilevamento della voce e segmenti finali. L’audio non lascia questa scheda e non viene salvato.",
+      "Controlla cattura locale, rilevamento della voce, segmenti finali e trascrizioni Vosk. L’audio non lascia questa scheda e non viene salvato.",
     back: "Torna a VoxChess",
     language: "Lingua",
     mode: "Modalità di input",
@@ -103,17 +125,28 @@ const labels = {
     silenceThreshold: "Soglia di silenzio",
     preRoll: "Pre-roll",
     minSpeech: "Parlato minimo",
-    events: "Eventi VAD e di input",
-    segments: "Segmenti finali",
+    events: "Eventi VAD, input e ASR",
+    segments: "Segmenti finali e trascrizioni",
     noEvents: "Gli eventi appaiono dopo l’avvio del microfono.",
-    noSegments: "Pronuncia un comando per vedere il riepilogo del segmento.",
+    noSegments: "Pronuncia un comando e la sua trascrizione appare qui.",
     elapsed: "Trascorso",
     duration: "Durata",
     peak: "Picco",
     rms: "RMS",
     index: "Segmento",
+    transcript: "Trascrizione",
+    transcribing: "Trascrizione in corso…",
+    emptyTranscript: "(nessun parlato riconosciuto)",
+    transcriptionFailed: "Trascrizione non riuscita",
+    asrModel: "Modello ASR",
+    asrIdle: "Non caricato",
+    asrLoading: "Caricamento Vosk…",
+    asrReady: "Vosk pronto",
+    asrFailed: "Vosk non disponibile",
+    confidence: "Affidabilità",
+    inference: "Riconoscimento",
     privacy:
-      "I campioni audio vengono riepilogati e scartati. Restano solo i contatori in memoria di questa pagina.",
+      "Il modello Vosk gira localmente in questa scheda. I campioni audio vengono trascritti e scartati; le trascrizioni restano in memoria finché non cancelli o ricarichi.",
     audioTool: "Prova audio",
     error: "Errore del microfono",
   },
@@ -147,9 +180,11 @@ export function MicrophonePlayground() {
   const [levels, setLevels] = useState<number[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
   const [segments, setSegments] = useState<SegmentRow[]>([]);
+  const [asr, setAsr] = useState<AsrStatus>("idle");
   const [vad, setVad] = useState(defaultVad);
   const [held, setHeld] = useState(false);
   const microphone = useRef<BrowserMicrophone | undefined>(undefined);
+  const recognizer = useRef<VoskRecognizer | undefined>(undefined);
   const generation = useRef(0);
   const startedAt = useRef(0);
   const eventId = useRef(0);
@@ -157,6 +192,12 @@ export function MicrophonePlayground() {
   const levelAt = useRef(0);
   const pressing = useRef(false);
   const t = labels[language];
+  const asrLabel: Record<AsrStatus, string> = {
+    idle: t.asrIdle,
+    loading: t.asrLoading,
+    ready: t.asrReady,
+    failed: t.asrFailed,
+  };
   const interactive =
     status === "listening" || status === "paused" || status === "starting";
 
@@ -164,7 +205,10 @@ export function MicrophonePlayground() {
     generation.current += 1;
     microphone.current?.dispose();
     microphone.current = undefined;
+    recognizer.current?.dispose();
+    recognizer.current = undefined;
     pressing.current = false;
+    setAsr("idle");
     setHeld(false);
     setLevel(0);
     setStatus("idle");
@@ -181,14 +225,52 @@ export function MicrophonePlayground() {
     setEvents((current) => [...current.slice(-99), row]);
   }
 
+  function updateSegment(id: number, recognition: RecognitionRow) {
+    setSegments((current) =>
+      current.map((segment) =>
+        segment.id === id ? { ...segment, recognition } : segment,
+      ),
+    );
+  }
+
   function receiveSegment(audio: AudioSegment) {
     const summary = summarizeSegment(audio);
-    const row = {
+    const id = ++segmentId.current;
+    const row: SegmentRow = {
       ...summary,
-      id: ++segmentId.current,
+      id,
       elapsedMs: performance.now() - startedAt.current,
+      recognition: { status: "pending" },
     };
     setSegments((current) => [...current.slice(-19), row]);
+
+    const run = generation.current;
+    const engine = recognizer.current;
+    if (!engine) {
+      updateSegment(id, { status: "failed", error: t.asrFailed });
+      return;
+    }
+    void engine.transcribe(audio).then(
+      (result) => {
+        if (generation.current !== run) return;
+        setAsr("ready");
+        updateSegment(id, {
+          status: "done",
+          text: result.text,
+          confidence: result.confidence,
+          inferenceMs: result.inferenceMs,
+        });
+        recordEvent("asr_result");
+      },
+      (reason: unknown) => {
+        if (generation.current !== run) return;
+        updateSegment(id, {
+          status: "failed",
+          error: reason instanceof Error ? reason.message : String(reason),
+        });
+        recordEvent("asr_failed");
+      },
+    );
   }
 
   async function begin() {
@@ -202,6 +284,23 @@ export function MicrophonePlayground() {
     setLevels([]);
     setError("");
     setStatus("starting");
+
+    const engine = new VoskRecognizer(language);
+    recognizer.current = engine;
+    setAsr("loading");
+    recordEvent("asr_loading");
+    void engine.initialize().then(
+      () => {
+        if (generation.current !== run) return;
+        setAsr("ready");
+        recordEvent("asr_ready");
+      },
+      () => {
+        if (generation.current !== run) return;
+        setAsr("failed");
+        recordEvent("asr_failed");
+      },
+    );
 
     const input = new BrowserMicrophone({
       mode,
@@ -594,6 +693,13 @@ export function MicrophonePlayground() {
 
         <section className="vx-mic-panel" aria-labelledby="vx-mic-segments">
           <h2 id="vx-mic-segments">{t.segments}</h2>
+          <p
+            className="vx-mic-asr-status"
+            data-state={asr}
+            data-testid="mic-asr-status"
+          >
+            {t.asrModel}: <strong>{asrLabel[asr]}</strong>
+          </p>
           {segments.length ? (
             <ol className="vx-mic-segments" data-testid="mic-segments">
               {segments
@@ -610,6 +716,38 @@ export function MicrophonePlayground() {
                       {t.peak}: {segment.peak.toFixed(3)} · {t.rms}:{" "}
                       {segment.rms.toFixed(3)}
                     </span>
+                    <div
+                      className="vx-mic-transcript"
+                      data-state={segment.recognition?.status ?? "pending"}
+                      data-testid={`mic-transcript-${segment.id}`}
+                    >
+                      <span className="vx-mic-transcript-label">
+                        {t.transcript}
+                      </span>
+                      <span
+                        className="vx-mic-transcript-text"
+                        data-testid={`mic-transcript-text-${segment.id}`}
+                      >
+                        {!segment.recognition ||
+                        segment.recognition.status === "pending"
+                          ? t.transcribing
+                          : segment.recognition.status === "failed"
+                            ? `${t.transcriptionFailed}: ${segment.recognition.error}`
+                            : segment.recognition.text || t.emptyTranscript}
+                      </span>
+                    </div>
+                    {segment.recognition?.status === "done" && (
+                      <span className="vx-mic-asr-meta">
+                        {t.inference}:{" "}
+                        {formatMilliseconds(
+                          segment.recognition.inferenceMs ?? 0,
+                        )}
+                        {segment.recognition.confidence !== undefined &&
+                          ` · ${t.confidence}: ${Math.round(
+                            segment.recognition.confidence * 100,
+                          )}%`}
+                      </span>
+                    )}
                   </li>
                 ))}
             </ol>
