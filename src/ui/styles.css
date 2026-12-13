@@ -333,29 +333,32 @@ meter {
 }
 .vx-board {
   width: 100%;
-  aspect-ratio: 1;
   border-collapse: separate;
   border-spacing: 0;
   border-radius: 0.3rem;
   overflow: hidden;
   table-layout: fixed;
-  background: repeating-conic-gradient(
-      var(--vx-board-dark) 0% 25%,
-      var(--vx-board-light) 0% 50%
-    )
-    0 0 / 25% 25%;
+  background: var(--vx-board-light);
   box-shadow: 0 0.2rem 0.9rem #00000026;
 }
 .vx-square {
   width: 12.5%;
-  height: 12.5%;
   position: relative;
   text-align: center;
   vertical-align: middle;
+  background-color: var(--vx-board-light);
   color: var(--vx-board-dark);
   padding: 0;
 }
+/* Each cell sizes itself square from its width: table row heights from an
+   aspect-ratio table are not distributed evenly in every browser. */
+.vx-square::before {
+  content: "";
+  display: block;
+  padding-top: 100%;
+}
 .vx-square-dark {
+  background-color: var(--vx-board-dark);
   color: var(--vx-board-light);
 }
 .vx-square-last {
