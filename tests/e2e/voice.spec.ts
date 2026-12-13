@@ -99,7 +99,10 @@ test("recognizes English commands through the hands-free pipeline", async ({
   );
 });
 
-test("takes an Italian push-to-talk command", async ({ page, context }) => {
+test("plays Italian push-to-talk turns after an offline reload", async ({
+  page,
+  context,
+}) => {
   test.setTimeout(120_000);
   await emulateInput(page);
   await page.goto("./");
@@ -130,7 +133,8 @@ test("takes an Italian push-to-talk command", async ({ page, context }) => {
     await playIntoMicrophone(page, fixture);
     await page.mouse.up();
   };
-  await playVoiceMove(page, "it", "it-e2e4", "e4", play);
+  await playVoiceMove(page, "it", "it-d2d4", "d4", play);
+  await playVoiceMove(page, "it", "it-g1f3", "Nf3", play);
   await expect(page.getByTestId("latest-announcement")).toContainText(
     /da [a-h][1-8]/,
   );
