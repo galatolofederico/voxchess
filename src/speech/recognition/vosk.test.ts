@@ -146,6 +146,41 @@ describe("Vosk browser worker", () => {
     }
   });
 
+  it("tries full move phrases only after the compact grammar cannot produce a move", async () => {
+    const { recognizer, worker } = probe(["bad audio", "[unk]", "pawn to e4"]);
+    try {
+      await expect(
+        recognizer.transcribe(audio, context),
+      ).resolves.toMatchObject({
+        text: "pawn to e4",
+        requiresConfirmation: true,
+      });
+      const creates = worker.messages.filter(
+        ({ action }) => action === "create",
+      );
+      expect(creates).toHaveLength(3);
+      expect(String(creates[2].grammar).length).toBeGreaterThan(
+        String(creates[1].grammar).length,
+      );
+    } finally {
+      recognizer.dispose();
+    }
+  });
+
+  it("does not feed silence rejected by unrestricted recognition into the chess grammar", async () => {
+    const { recognizer, worker } = probe(["", "e4"]);
+    try {
+      await expect(
+        recognizer.transcribe(audio, context),
+      ).resolves.toMatchObject({ text: "" });
+      expect(
+        worker.messages.filter(({ action }) => action === "create"),
+      ).toHaveLength(1);
+    } finally {
+      recognizer.dispose();
+    }
+  });
+
   it("uses unrestricted decoding alone while waiting for confirmation", async () => {
     const { recognizer, worker } = probe(["can farm", "confirm"]);
     try {

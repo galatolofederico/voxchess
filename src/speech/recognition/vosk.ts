@@ -223,6 +223,7 @@ export class VoskRecognizer implements SpeechRecognizer {
   private active?: Promise<RecognitionResult>;
   private disposed = false;
   private readonly grammar: string;
+  private readonly explicitGrammar: string;
   private readonly resolver: CommandResolver;
 
   constructor(
@@ -234,6 +235,7 @@ export class VoskRecognizer implements SpeechRecognizer {
       }),
   ) {
     this.grammar = voskChessGrammar(language);
+    this.explicitGrammar = voskChessGrammar(language, true);
     this.resolver = createCommandResolver(language);
   }
 
@@ -311,14 +313,26 @@ export class VoskRecognizer implements SpeechRecognizer {
       !context.expectedCommands.length &&
       resolved.status !== "ambiguous" &&
       !(resolved.status === "resolved" && resolved.command.kind !== "move");
-    const result = usingConstrained
-      ? selectVoskTranscript(
+    let result: Omit<RecognitionResult, "inferenceMs"> = {
+      text: direct.text,
+      confidence: confidence(direct),
+    };
+    if (usingConstrained && direct.text.trim()) {
+      result = selectVoskTranscript(
+        direct,
+        await worker.transcribe(audio, this.grammar),
+        this.resolver,
+        context,
+      );
+      if (resolved.status !== "resolved" && !result.requiresConfirmation) {
+        result = selectVoskTranscript(
           direct,
-          await worker.transcribe(audio, this.grammar),
+          await worker.transcribe(audio, this.explicitGrammar),
           this.resolver,
           context,
-        )
-      : { text: direct.text, confidence: confidence(direct) };
+        );
+      }
+    }
     return { ...result, inferenceMs: performance.now() - started };
   }
 

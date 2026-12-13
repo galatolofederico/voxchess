@@ -29,7 +29,10 @@ const rejectionWords: Record<Language, readonly string[]> = {
   it: ["no", "non", "e", "poi", "o", "muovere", "giocare", "il", "la"],
 };
 
-export function voskChessGrammar(language: Language): string {
+export function voskChessGrammar(
+  language: Language,
+  explicitPhrases = false,
+): string {
   const lexicon = lexicons[language];
   const files = [
     ..."abcdefgh",
@@ -46,6 +49,9 @@ export function voskChessGrammar(language: Language): string {
       (connector) => `${piece} ${connector}`,
     ),
   );
+  const fullPhrases = explicitPhrases
+    ? explicitMovePhrases(language, ranks, pieceNames)
+    : [];
   return JSON.stringify([
     ...new Set([
       "[unk]",
@@ -61,6 +67,38 @@ export function voskChessGrammar(language: Language): string {
       ...lexicon.castles.keys(),
       ...squares,
       ...movePhrases,
+      ...fullPhrases,
     ]),
   ]);
+}
+
+function explicitMovePhrases(
+  language: Language,
+  ranks: string[],
+  pieceNames: string[],
+): string[] {
+  const lexicon = lexicons[language];
+  const directConnectors =
+    language === "en" ? ["to", "takes"] : ["a", "in", "prende"];
+  const canonicalFiles = [
+    ...new Set([..."abcdefgh", ...Object.values(lexicon.spokenFiles)]),
+  ];
+  const destinationPhrases = pieceNames.flatMap((piece) =>
+    directConnectors.flatMap((connector) =>
+      canonicalFiles.flatMap((file) =>
+        ranks.map((rank) => `${piece} ${connector} ${file} ${rank}`),
+      ),
+    ),
+  );
+  const promotionPieces = [
+    lexicon.names.q,
+    lexicon.names.r,
+    lexicon.names.b,
+    lexicon.names.n,
+  ];
+  if (language === "it") promotionPieces.push("regina");
+  const promotionPhrases = lexicon.promote.flatMap((connector) =>
+    promotionPieces.map((piece) => `${connector} ${piece}`),
+  );
+  return [...destinationPhrases, ...promotionPhrases];
 }
