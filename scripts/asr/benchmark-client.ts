@@ -1,30 +1,58 @@
-import type { Language } from "../../src/contracts";
-import { WhisperRecognizer } from "../../src/speech/recognition";
+import type { Language, SpeechRecognizer } from "../../src/contracts";
+import { ChessGame } from "../../src/chess";
+import { createCommandResolver } from "../../src/commands";
+import {
+  VoskRecognizer,
+  WhisperRecognizer,
+} from "../../src/speech/recognition";
+
+interface Stimulus {
+  id: string;
+  pcm: string;
+  fen?: string;
+}
 
 async function benchmark(
   language: Language,
-  stimuli: { id: string; pcm: string }[],
+  stimuli: Stimulus[],
+  backend: "vosk" | "whisper",
 ) {
-  const recognizer = new WhisperRecognizer(language);
+  const recognizer: SpeechRecognizer =
+    backend === "vosk"
+      ? new VoskRecognizer(language)
+      : new WhisperRecognizer(language);
+  const resolver = createCommandResolver(language);
   const started = performance.now();
   await recognizer.initialize();
   const initMs = performance.now() - started;
   try {
     const results = [];
-    for (const { id, pcm } of stimuli) {
+    for (const { id, pcm, fen } of stimuli) {
       const bytes = Uint8Array.from(atob(pcm), (value) => value.charCodeAt(0));
       const samples = new Float32Array(bytes.buffer);
-      const result = await recognizer.transcribe({
-        samples,
-        sampleRate: 16000,
+      const game = new ChessGame(fen);
+      const legalMoves = game.legalMoves();
+      const result = await recognizer.transcribe(
+        { samples, sampleRate: 16000 },
+        {
+          legalMoves,
+          positionRevision: game.position().revision,
+          expectedCommands: [],
+        },
+      );
+      const resolution = resolver.resolve(result.text, legalMoves);
+      const command =
+        resolution.status === "resolved" ? resolution.command : undefined;
+      results.push({
+        ...result,
+        id,
+        durationSec: samples.length / 16000,
+        status: resolution.status,
+        action: command?.kind === "move" ? command.uci : command?.kind,
+        move: command?.kind === "move",
       });
-      results.push({ ...result, id, durationSec: samples.length / 16000 });
     }
-    return {
-      initMs,
-      crossOriginIsolated,
-      results,
-    };
+    return { initMs, crossOriginIsolated, results };
   } finally {
     recognizer.dispose();
   }

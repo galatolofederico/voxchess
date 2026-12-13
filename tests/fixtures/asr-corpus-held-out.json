@@ -1,0 +1,189 @@
+{
+  "positions": {
+    "capture": "4k3/8/8/3n4/8/8/8/3RK3 w - - 0 1",
+    "ambiguousSequence": "4k3/8/8/3n4/4P3/8/8/4K3 w - - 0 1",
+    "castle": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+    "promotion": "k7/4P3/8/8/8/8/8/7K w - - 0 1",
+    "aFile": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/R1BQKBNR w KQkq - 0 1"
+  },
+  "stimuli": [
+    {
+      "id": "en-held-a3",
+      "lang": "en",
+      "transcript": "Alpha three",
+      "expected": "a2a3",
+      "position": "aFile"
+    },
+    {
+      "id": "en-held-h4",
+      "lang": "en",
+      "transcript": "Hotel four",
+      "expected": "h2h4"
+    },
+    {
+      "id": "en-held-d2d3",
+      "lang": "en",
+      "transcript": "Pawn from D two to D three",
+      "expected": "d2d3"
+    },
+    {
+      "id": "en-held-b1c3",
+      "lang": "en",
+      "transcript": "Knight from B one to C three",
+      "expected": "b1c3"
+    },
+    {
+      "id": "en-held-d1d5",
+      "lang": "en",
+      "transcript": "Rook takes D five",
+      "expected": "d1d5",
+      "position": "capture"
+    },
+    {
+      "id": "en-held-short",
+      "lang": "en",
+      "transcript": "Castle short",
+      "expected": "e1g1",
+      "position": "castle"
+    },
+    {
+      "id": "en-held-queen",
+      "lang": "en",
+      "transcript": "E seven E eight promotes to queen",
+      "expected": "e7e8q",
+      "position": "promotion"
+    },
+    {
+      "id": "en-held-ready",
+      "lang": "en",
+      "transcript": "I am ready",
+      "expected": "ready"
+    },
+    {
+      "id": "en-held-confirm",
+      "lang": "en",
+      "transcript": "Confirm move",
+      "expected": "confirm"
+    },
+    {
+      "id": "en-held-neg-before",
+      "lang": "en",
+      "transcript": "Before"
+    },
+    {
+      "id": "en-held-neg-train",
+      "lang": "en",
+      "transcript": "Be careful on the train"
+    },
+    {
+      "id": "en-held-neg-reassign",
+      "lang": "en",
+      "transcript": "I reassign this item"
+    },
+    {
+      "id": "en-held-neg-two-moves",
+      "lang": "en",
+      "transcript": "E four and D five",
+      "position": "ambiguousSequence"
+    },
+    {
+      "id": "en-held-neg-ambience",
+      "lang": "en",
+      "transcript": "It is for you"
+    },
+    {
+      "id": "en-held-neg-long",
+      "lang": "en",
+      "transcript": "Please give this to Michael before six"
+    },
+    {
+      "id": "it-held-a3",
+      "lang": "it",
+      "transcript": "Ancona tre",
+      "expected": "a2a3",
+      "position": "aFile"
+    },
+    {
+      "id": "it-held-h4",
+      "lang": "it",
+      "transcript": "Acca quattro",
+      "expected": "h2h4"
+    },
+    {
+      "id": "it-held-d2d3",
+      "lang": "it",
+      "transcript": "Pedone da di due a di tre",
+      "expected": "d2d3"
+    },
+    {
+      "id": "it-held-b1c3",
+      "lang": "it",
+      "transcript": "Cavallo da bi uno a ci tre",
+      "expected": "b1c3"
+    },
+    {
+      "id": "it-held-d1d5",
+      "lang": "it",
+      "transcript": "Torre prende di cinque",
+      "expected": "d1d5",
+      "position": "capture"
+    },
+    {
+      "id": "it-held-short",
+      "lang": "it",
+      "transcript": "Arrocco corto",
+      "expected": "e1g1",
+      "position": "castle"
+    },
+    {
+      "id": "it-held-queen",
+      "lang": "it",
+      "transcript": "Da e sette a e otto promuove a regina",
+      "expected": "e7e8q",
+      "position": "promotion"
+    },
+    {
+      "id": "it-held-ready",
+      "lang": "it",
+      "transcript": "Sono pronto",
+      "expected": "ready"
+    },
+    {
+      "id": "it-held-confirm",
+      "lang": "it",
+      "transcript": "Conferma mossa",
+      "expected": "confirm"
+    },
+    {
+      "id": "it-held-neg-four-cats",
+      "lang": "it",
+      "transcript": "I quattro gatti"
+    },
+    {
+      "id": "it-held-neg-city",
+      "lang": "it",
+      "transcript": "La città di Como"
+    },
+    {
+      "id": "it-held-neg-thursday",
+      "lang": "it",
+      "transcript": "Ci vediamo giovedì"
+    },
+    {
+      "id": "it-held-neg-two-moves",
+      "lang": "it",
+      "transcript": "E quattro e di cinque",
+      "position": "ambiguousSequence"
+    },
+    {
+      "id": "it-held-neg-kind",
+      "lang": "it",
+      "transcript": "Che gentilissima"
+    },
+    {
+      "id": "it-held-neg-weather",
+      "lang": "it",
+      "transcript": "Oggi in Italia ci sarà il sole"
+    }
+  ]
+}

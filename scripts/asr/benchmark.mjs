@@ -1,6 +1,5 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { cpus } from "node:os";
 import { resolve } from "node:path";
@@ -20,12 +19,16 @@ if (humanManifest) {
   Object.assign(positions, extra.positions);
 }
 const browserName = process.argv[2] ?? "chromium";
+const backend = process.argv[3] ?? "vosk";
+if (!["vosk", "whisper"].includes(backend))
+  throw new Error("Specify vosk or whisper");
 const browserType = { chromium, firefox }[browserName];
 if (!browserType) throw new Error("Specify chromium or firefox");
 
 const server = await createServer({
   root,
   base: "/voxchess/",
+  publicDir: process.env.ASR_PUBLIC_DIR,
   configFile: false,
   logLevel: "silent",
   optimizeDeps: { include: ["@huggingface/transformers"] },
@@ -37,7 +40,6 @@ try {
     "scripts/asr/benchmark.html",
     server.resolvedUrls.local[0],
   );
-  const scoring = await loadScoring();
   const browser = await browserType.launch({
     executablePath: process.env.ASR_BROWSER_BINARY,
   });
@@ -45,7 +47,12 @@ try {
     const report = [];
     for (const lang of ["en", "it"]) {
       const corpus = stimuli.filter((stimulus) => stimulus.lang === lang);
-      const files = await Promise.all(corpus.map(prepare));
+      const files = await Promise.all(
+        corpus.map(async (stimulus) => ({
+          ...(await prepare(stimulus)),
+          fen: positions[stimulus.position],
+        })),
+      );
       const context = await browser.newContext({ serviceWorkers: "block" });
       try {
         const page = await context.newPage();
@@ -63,22 +70,16 @@ try {
           () => typeof window.benchmark === "function",
         );
         const result = await page.evaluate(
-          ({ lang, files }) => window.benchmark(lang, files),
-          { lang, files },
+          ({ lang, files, backend }) => window.benchmark(lang, files, backend),
+          { lang, files, backend },
         );
         const rows = result.results.map((row, i) => {
-          const {
-            expected,
-            position,
-            source = "synthetic",
-            transcript,
-          } = corpus[i];
+          const { expected, source = "synthetic", transcript } = corpus[i];
           return {
             ...row,
             source,
             target: transcript,
             expected,
-            ...scoring?.(lang, row.text, position),
           };
         });
         report.push({
@@ -87,7 +88,7 @@ try {
           crossOriginIsolated: result.crossOriginIsolated,
           externalRequests,
           failures,
-          metrics: summarize(rows, Boolean(scoring)),
+          metrics: summarize(rows),
           rows,
         });
       } finally {
@@ -99,6 +100,7 @@ try {
         {
           browser: browser.version(),
           browserName,
+          backend,
           cpu: cpus()[0]?.model,
           report,
         },
@@ -190,34 +192,6 @@ async function prepare(stimulus) {
   return { id: stimulus.id, pcm: pcm.toString("base64") };
 }
 
-async function loadScoring() {
-  if (
-    !existsSync(resolve(root, "src/commands/index.ts")) ||
-    !existsSync(resolve(root, "src/chess/index.ts"))
-  ) {
-    return undefined;
-  }
-  const { createCommandResolver } = await server.ssrLoadModule(
-    "/src/commands/index.ts",
-  );
-  const { ChessGame } = await server.ssrLoadModule("/src/chess/index.ts");
-  const resolvers = {
-    en: createCommandResolver("en"),
-    it: createCommandResolver("it"),
-  };
-  return (lang, text, position) => {
-    const game = new ChessGame(positions[position]);
-    const resolution = resolvers[lang].resolve(text, game.legalMoves());
-    const command =
-      resolution.status === "resolved" ? resolution.command : undefined;
-    return {
-      status: resolution.status,
-      action: command?.kind === "move" ? command.uci : command?.kind,
-      move: command?.kind === "move",
-    };
-  };
-}
-
 function words(text) {
   return text
     .toLowerCase()
@@ -246,7 +220,7 @@ function wordErrors(expected, actual) {
   return previous[actual.length];
 }
 
-function summarize(rows, scored) {
+function summarize(rows) {
   const warm = rows.filter((row) => row.inferenceMs > 0).slice(1);
   const latencies = warm.map((row) => row.inferenceMs).sort((a, b) => a - b);
   const percentile = (fraction) =>
@@ -254,6 +228,7 @@ function summarize(rows, scored) {
   const positives = rows.filter((row) => row.expected);
   const negatives = rows.filter((row) => !row.expected);
   const speech = rows.filter((row) => row.target);
+  const correct = positives.filter((row) => row.expected === row.action);
   return {
     medianMs: percentile(0.5),
     p95Ms: percentile(0.95),
@@ -266,17 +241,27 @@ function summarize(rows, scored) {
         (sum, row) => sum + wordErrors(words(row.target), words(row.text)),
         0,
       ) / speech.reduce((sum, row) => sum + words(row.target).length, 0),
-    correctActions: scored
-      ? positives.filter((row) => row.expected === row.action).length
-      : null,
+    correctActions: correct.length,
+    correctAutomaticActions: correct.filter((row) => !row.requiresConfirmation)
+      .length,
+    correctConfirmationSuggestions: correct.filter(
+      (row) => row.requiresConfirmation,
+    ).length,
     positiveCases: positives.length,
-    falseAcceptedMoves: scored
-      ? negatives.filter((row) => row.move).length
-      : null,
+    falseAcceptedMoves: negatives.filter(
+      (row) => row.move && !row.requiresConfirmation,
+    ).length,
+    falseConfirmationSuggestions: negatives.filter(
+      (row) => row.move && row.requiresConfirmation,
+    ).length,
     negativeCases: negatives.length,
-    wrongAcceptedActions: scored
-      ? positives.filter((row) => row.action && row.action !== row.expected)
-          .length
-      : null,
+    wrongAcceptedActions: positives.filter(
+      (row) =>
+        row.action && row.action !== row.expected && !row.requiresConfirmation,
+    ).length,
+    wrongConfirmationSuggestions: positives.filter(
+      (row) =>
+        row.action && row.action !== row.expected && row.requiresConfirmation,
+    ).length,
   };
 }

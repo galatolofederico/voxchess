@@ -96,6 +96,8 @@ if (
   process.argv[1] &&
   pathToFileURL(resolve(process.argv[1])).href === import.meta.url
 ) {
-  await prepareAsrAssets();
+  await prepareAsrAssets(
+    process.argv[2] ? resolve(process.argv[2]) : undefined,
+  );
   console.log(`Prepared and verified ${assets.length} local ASR assets.`);
 }

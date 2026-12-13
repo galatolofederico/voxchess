@@ -18,11 +18,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--manifest", type=Path, default=ROOT / "tests" / "fixtures" / "asr-corpus.json")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
 
-    source = ROOT / "tests" / "fixtures" / "asr-corpus.json"
-    corpus = json.loads(source.read_text(encoding="utf-8"))
+    corpus = json.loads(args.manifest.read_text(encoding="utf-8"))
     options = ort.SessionOptions()
     options.intra_op_num_threads = 1
     options.inter_op_num_threads = 1
