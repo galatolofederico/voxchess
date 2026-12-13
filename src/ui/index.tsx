@@ -40,7 +40,6 @@ import "./styles.css";
 const commandStates = new Set<SessionState>([
   "listening",
   "awaiting-confirmation",
-  "awaiting-ready",
   "game-over",
 ]);
 
@@ -164,6 +163,10 @@ export function App({ createSession }: AppProps) {
           settings={settings}
           canSave={canSave}
           saveGame={() => saveGame(session)}
+          setConfirmMoves={(confirmMoves) => {
+            session.setConfirmMoves(confirmMoves);
+            setSettings((current) => ({ ...current, confirmMoves }));
+          }}
         />
       ) : (
         <main className="vx-layout vx-setup">
@@ -372,16 +375,6 @@ function SetupForm({ settings, update, start, error }: SetupFormProps) {
           />{" "}
           {t.confirmMoves}
         </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={settings.acknowledgeMoves}
-            onChange={(event) =>
-              set("acknowledgeMoves", event.currentTarget.checked)
-            }
-          />{" "}
-          {t.acknowledgeMoves}
-        </label>
       </div>
       {error && (
         <p className="vx-problem" role="alert">
@@ -503,11 +496,13 @@ function Game({
   settings,
   canSave,
   saveGame,
+  setConfirmMoves,
 }: {
   session: ChessSession;
   settings: GameSettings;
   canSave: boolean;
   saveGame(): Promise<boolean>;
+  setConfirmMoves(confirmMoves: boolean): void;
 }) {
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot);
   const [physical, setPhysical] = useState(false);
@@ -670,6 +665,16 @@ function Game({
             >
               {t.resign}
             </button>
+            <label className="vx-toggle">
+              <input
+                type="checkbox"
+                checked={snapshot.confirmMoves}
+                onChange={(event) =>
+                  setConfirmMoves(event.currentTarget.checked)
+                }
+              />
+              {t.confirmMoves}
+            </label>
           </div>
           {saveError && (
             <p className="vx-problem" role="alert">
@@ -690,17 +695,6 @@ function Game({
                 onClick={() => void session.submitText(t.cancelCommand)}
               >
                 {t.cancel}
-              </button>
-            </div>
-          )}
-          {snapshot.state === "awaiting-ready" && (
-            <div className="vx-controls">
-              <button
-                type="button"
-                className="vx-primary"
-                onClick={() => void session.submitText(t.readyCommand)}
-              >
-                {t.ready}
               </button>
             </div>
           )}

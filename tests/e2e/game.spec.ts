@@ -41,6 +41,39 @@ test("plays, hides the digital board, repeats, and exports PGN", async ({
   expect(unrelatedRequests).toEqual([]);
 });
 
+test("turns move confirmation on and off during play", async ({ page }) => {
+  await page.goto("./");
+  await page.getByLabel("Input mode").selectOption("text");
+  await page.getByRole("button", { name: "Start game" }).click();
+  const status = page.getByTestId("session-status");
+  const input = page.getByLabel("Text command");
+  const history = page.getByTestId("move-history");
+  await expect(status).toHaveAttribute("data-state", "listening", {
+    timeout: 20_000,
+  });
+
+  const confirmation = page.getByLabel("Confirm each player move");
+  await confirmation.check();
+  await input.fill("e2e4");
+  await input.press("Enter");
+  await expect(status).toHaveAttribute("data-state", "awaiting-confirmation", {
+    timeout: 15_000,
+  });
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(history).toContainText("e4", { timeout: 15_000 });
+  await expect(status).toHaveAttribute("data-state", "listening", {
+    timeout: 15_000,
+  });
+
+  await confirmation.uncheck();
+  await input.fill("g1f3");
+  await input.press("Enter");
+  await expect(history).toContainText("Nf3", { timeout: 15_000 });
+  await expect(status).toHaveAttribute("data-state", "listening", {
+    timeout: 15_000,
+  });
+});
+
 test("downloads verified assets and completes a game after offline reload", async ({
   page,
   context,

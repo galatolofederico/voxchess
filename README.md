@@ -10,7 +10,7 @@ Play Stockfish by speaking English or Italian while moving pieces on a physical 
 4. Use **Hide chessboard** to hide the app board. Say “repeat” or “ripeti” to hear the last engine move. Undo rewinds the latest human move and its reply.
 5. Export the game as PGN from the game controls. Use **Save game** to keep a PGN copy in this browser; saved games appear in setup and never include audio or transcripts.
 
-A move recognized only with the chess vocabulary prompts you to confirm. Enable move confirmation to hear every proposed move before it is executed. Enable the ready acknowledgment if you want to tell the app when the physical board is updated. See the [English and Italian command reference](docs/voice-commands.md).
+A move recognized only with the chess vocabulary prompts you to confirm. Turn on move confirmation in the game controls to hear every proposed move before it is executed. See the [English and Italian command reference](docs/voice-commands.md).
 
 ## Build locally
 

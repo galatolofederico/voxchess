@@ -54,12 +54,6 @@
       "position": "promotion"
     },
     {
-      "id": "en-held-ready",
-      "lang": "en",
-      "transcript": "I am ready",
-      "expected": "ready"
-    },
-    {
       "id": "en-held-confirm",
       "lang": "en",
       "transcript": "Confirm move",
@@ -141,12 +135,6 @@
       "transcript": "Da e sette a e otto promuove a regina",
       "expected": "e7e8q",
       "position": "promotion"
-    },
-    {
-      "id": "it-held-ready",
-      "lang": "it",
-      "transcript": "Sono pronto",
-      "expected": "ready"
     },
     {
       "id": "it-held-confirm",

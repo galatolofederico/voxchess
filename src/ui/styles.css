@@ -541,8 +541,7 @@ meter {
   padding: 0.8rem 1rem;
 }
 .vx-status[data-state="engine-thinking"],
-.vx-status[data-state="awaiting-confirmation"],
-.vx-status[data-state="awaiting-ready"] {
+.vx-status[data-state="awaiting-confirmation"] {
   background: #f4e8cf;
   color: #573b24;
 }
@@ -610,6 +609,19 @@ meter {
 }
 .vx-controls button {
   font-size: 0.77rem;
+}
+.vx-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  font-size: 0.77rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vx-toggle input {
+  margin: 0;
+  width: 1rem;
+  height: 1rem;
 }
 .vx-text-command {
   display: grid;

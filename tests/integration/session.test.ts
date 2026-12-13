@@ -180,14 +180,13 @@ describe("voice-safe game session", () => {
     expect(session.getSnapshot().state).toBe("listening");
   });
 
-  it("requires a recognized Italian confirmation and a ready acknowledgment", async () => {
+  it("requires a recognized Italian confirmation", async () => {
     const { session, bestMove } = fixture(
       { resolver: createCommandResolver("it") },
       {
         ...defaultSettings,
         language: "it",
         confirmMoves: true,
-        acknowledgeMoves: true,
       },
     );
     await session.start();
@@ -195,11 +194,42 @@ describe("voice-safe game session", () => {
     expect(session.getSnapshot().state).toBe("awaiting-confirmation");
     expect(bestMove).not.toHaveBeenCalled();
     await session.submitText("conferma");
-    expect(session.getSnapshot().state).toBe("awaiting-ready");
-    await session.submitText("cavallo in f3");
     expect(session.getSnapshot().moves).toHaveLength(2);
-    await session.submitText("pronto");
     expect(session.getSnapshot().state).toBe("listening");
+  });
+
+  it("turns move confirmation on and off during the game", async () => {
+    const { session } = fixture();
+    await session.start();
+    await session.submitText("e4");
+    expect(session.getSnapshot().moves).toHaveLength(2);
+
+    session.setConfirmMoves(true);
+    await session.submitText("undo");
+    await session.submitText("e4");
+    expect(session.getSnapshot().state).toBe("awaiting-confirmation");
+    expect(session.getSnapshot().moves).toHaveLength(0);
+    await session.submitText("confirm");
+    expect(session.getSnapshot().moves).toHaveLength(2);
+
+    session.setConfirmMoves(false);
+    await session.submitText("undo");
+    await session.submitText("e4");
+    expect(session.getSnapshot().state).toBe("listening");
+    expect(session.getSnapshot().moves).toHaveLength(2);
+  });
+
+  it("drops a pending move confirmation when confirmation is turned off", async () => {
+    const { session } = fixture(undefined, {
+      ...defaultSettings,
+      confirmMoves: true,
+    });
+    await session.start();
+    await session.submitText("e4");
+    expect(session.getSnapshot().state).toBe("awaiting-confirmation");
+    session.setConfirmMoves(false);
+    expect(session.getSnapshot().state).toBe("listening");
+    expect(session.getSnapshot().moves).toHaveLength(0);
   });
 
   it("drops double VAD callbacks and an obsolete recognition after mute", async () => {

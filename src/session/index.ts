@@ -87,17 +87,18 @@ export class ChessSession {
   private inputTail = Promise.resolve();
   private confirmation?: Confirmation;
   private lastEngineMove?: ChessMove;
-  private readyPending = false;
   private finished = false;
   private resigned = false;
   private started = false;
   private disposed = false;
   private speechEndedAt?: number;
+  private settings: GameSettings;
 
   constructor(
-    private readonly settings: GameSettings,
+    settings: GameSettings,
     private readonly deps: SessionDependencies,
   ) {
+    this.settings = { ...settings };
     this.game = deps.game ?? new ChessGame();
     this.snapshot = {
       state: "idle",
@@ -106,6 +107,7 @@ export class ChessSession {
       transcript: "",
       announcement: "",
       muted: false,
+      confirmMoves: this.settings.confirmMoves,
       voice: "disabled",
       voiceProgress: 0,
       loading: {
@@ -183,12 +185,9 @@ export class ChessSession {
   }
 
   private isListening(): boolean {
-    return [
-      "listening",
-      "awaiting-confirmation",
-      "awaiting-ready",
-      "game-over",
-    ].includes(this.snapshot.state);
+    return ["listening", "awaiting-confirmation", "game-over"].includes(
+      this.snapshot.state,
+    );
   }
 
   private syncInput(): Promise<void> {
@@ -288,6 +287,17 @@ export class ChessSession {
     void this.syncInput();
     if (muted && this.snapshot.state === "recognizing")
       void this.settle(this.begin());
+  }
+
+  setConfirmMoves(confirmMoves: boolean): void {
+    if (this.settings.confirmMoves === confirmMoves) return;
+    this.settings = { ...this.settings, confirmMoves };
+    this.update({ confirmMoves });
+    if (!confirmMoves && this.confirmation?.kind === "move") {
+      this.confirmation = undefined;
+      if (this.snapshot.state === "awaiting-confirmation")
+        this.setState("listening");
+    }
   }
 
   startPushToTalk(): void {
@@ -417,11 +427,7 @@ export class ChessSession {
         break;
       case "undo":
         this.confirmation = undefined;
-        this.readyPending = false;
         await this.undo(signal);
-        break;
-      case "ready":
-        this.readyPending = false;
         break;
       case "cancel":
         this.confirmation = undefined;
@@ -440,14 +446,12 @@ export class ChessSession {
           this.game = new ChessGame();
           this.finished = false;
           this.resigned = false;
-          this.readyPending = false;
           this.lastEngineMove = undefined;
           this.publishGame();
           await this.speak(["game_started"], signal);
         } else {
           this.finished = true;
           this.resigned = true;
-          this.readyPending = false;
           await this.speak(["game_over", "you_lose"], signal);
         }
         break;
@@ -464,13 +468,9 @@ export class ChessSession {
       case "move":
         if (
           this.finished ||
-          this.game.position().turn !== this.settings.color ||
-          this.readyPending
+          this.game.position().turn !== this.settings.color
         ) {
-          await this.speak(
-            this.readyPending ? ["say_ready"] : ["illegal_move"],
-            signal,
-          );
+          await this.speak(["illegal_move"], signal);
         } else if (
           requireConfirmation ||
           this.settings.confirmMoves ||
@@ -557,14 +557,7 @@ export class ChessSession {
         this.mark("engine_move_applied");
         this.publishGame();
         outcome = this.game.outcome();
-        this.readyPending = this.settings.acknowledgeMoves && !outcome;
-        await this.speak(
-          [
-            ...moveTokens(this.lastEngineMove),
-            ...(this.readyPending ? ["say_ready"] : []),
-          ],
-          signal,
-        );
+        await this.speak(moveTokens(this.lastEngineMove), signal);
       }
       if (outcome && !signal.aborted) {
         this.finished = true;
@@ -621,9 +614,7 @@ export class ChessSession {
         ? "awaiting-confirmation"
         : this.finished
           ? "game-over"
-          : this.readyPending
-            ? "awaiting-ready"
-            : "listening",
+          : "listening",
     );
     await this.syncInput();
     if (!signal.aborted) this.mark("listening_resumed");

@@ -52,7 +52,6 @@ export type Command =
   | { kind: "undo" }
   | { kind: "resign" }
   | { kind: "new-game" }
-  | { kind: "ready" }
   | { kind: "cancel" }
   | { kind: "confirm" }
   | { kind: "help" };

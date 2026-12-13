@@ -7,7 +7,6 @@ export type SessionState =
   | "recognizing"
   | "resolving"
   | "awaiting-confirmation"
-  | "awaiting-ready"
   | "engine-thinking"
   | "speaking"
   | "error"
@@ -23,7 +22,6 @@ export interface GameSettings {
   inputMode: "hands-free" | "push-to-talk" | "text";
   autoGainControl: boolean;
   confirmMoves: boolean;
-  acknowledgeMoves: boolean;
 }
 
 export const defaultSettings: GameSettings = {
@@ -36,7 +34,6 @@ export const defaultSettings: GameSettings = {
   inputMode: "hands-free",
   autoGainControl: true,
   confirmMoves: false,
-  acknowledgeMoves: false,
 };
 
 export interface DiagnosticEvent {
@@ -61,6 +58,7 @@ export interface SessionSnapshot {
   transcript: string;
   announcement: string;
   muted: boolean;
+  confirmMoves: boolean;
   confidence?: number;
   voice: "disabled" | "loading" | "ready" | "failed";
   voiceProgress: number;

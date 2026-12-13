@@ -234,7 +234,6 @@ describe("controls and safe rejection", () => {
     ["undo", "Undo", "Annulla mossa"],
     ["resign", "Resign", "Abbandona"],
     ["new-game", "New game", "Nuova partita"],
-    ["ready", "I’m ready!", "Pronta!"],
     ["cancel", "Cancel", "Annulla"],
     ["confirm", "Confirm", "Sì"],
     ["help", "Help", "Aiuto"],
