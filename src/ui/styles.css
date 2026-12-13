@@ -1,0 +1,661 @@
+:root {
+  color-scheme: light;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  color: #23322a;
+  background: #f1eee5;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --vx-ink: #23322a;
+  --vx-muted: #526357;
+  --vx-green: #174739;
+  --vx-deep: #17362c;
+  --vx-cream: #fffcf5;
+  --vx-line: #d7d9cd;
+  --vx-alert: #9a3e28;
+  --vx-display:
+    "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 280px;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button,
+select {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #a85830;
+  outline-offset: 3px;
+}
+a {
+  color: var(--vx-green);
+  text-underline-offset: 0.2em;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+button {
+  background: var(--vx-cream);
+  border: 1px solid #bbc6b8;
+  border-radius: 0.4rem;
+  color: var(--vx-deep);
+  padding: 0.5rem 0.7rem;
+  min-height: 2.45rem;
+  font-weight: 650;
+}
+button:hover:not(:disabled) {
+  background: #edf2e8;
+}
+button.vx-primary {
+  background: var(--vx-green);
+  border-color: var(--vx-green);
+  color: #fffaf0;
+}
+button.vx-primary:hover:not(:disabled) {
+  background: #205844;
+}
+button.vx-text-button {
+  background: transparent;
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+button.vx-text-button:hover:not(:disabled) {
+  background: #e8ebdf;
+}
+
+.vx-app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse at 86% 0%, #e4e9dc, transparent 56%), #f1eee5;
+}
+.vx-header {
+  background: #f9f6ec;
+  border-bottom: 1px solid var(--vx-line);
+  min-height: 4.2rem;
+  padding: 0.7rem max(1.3rem, calc((100% - 72rem) / 2));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.55rem 1.15rem;
+}
+.vx-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.56rem;
+  font-family: var(--vx-display);
+  font-size: 1.55rem;
+  font-weight: 750;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+.vx-brand-mark {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 0.55rem;
+  height: 2.1rem;
+  width: 2.1rem;
+  font:
+    1.6rem/1 "DejaVu Sans",
+    "Segoe UI Symbol",
+    serif;
+  background: var(--vx-green);
+  color: #f6e8cd;
+}
+.vx-header-controls,
+.vx-offline,
+.vx-loading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+  font-size: 0.79rem;
+}
+.vx-offline-status {
+  display: flex;
+  gap: 0.42rem;
+  align-items: center;
+  color: var(--vx-muted);
+}
+.vx-offline-status[data-state="ready"] {
+  color: var(--vx-green);
+  font-weight: 700;
+}
+.vx-dot {
+  width: 0.43rem;
+  height: 0.43rem;
+  border-radius: 50%;
+  background: #a76b44;
+}
+.vx-offline-status[data-state="ready"] .vx-dot {
+  background: #28714e;
+}
+.vx-loading progress {
+  width: min(7rem, 28vw);
+  height: 0.7rem;
+}
+.vx-offline .vx-problem {
+  width: 100%;
+  font-size: 0.73rem;
+}
+.vx-layout {
+  width: min(72rem, calc(100% - 2.6rem));
+  margin: 0 auto;
+  display: grid;
+  align-items: start;
+  gap: clamp(1.4rem, 4vw, 4rem);
+}
+.vx-setup {
+  padding-block: clamp(2rem, 6vw, 5rem) 2rem;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+  align-items: center;
+}
+.vx-setup-card {
+  background: var(--vx-cream);
+  border: 1px solid var(--vx-line);
+  border-radius: 0.9rem;
+  padding: clamp(1.25rem, 3.3vw, 2.7rem);
+  box-shadow: 0 1.25rem 3rem #353a2320;
+}
+.vx-setup h1 {
+  font: 500 clamp(2.55rem, 5vw, 4.4rem) / 1.01 var(--vx-display);
+  letter-spacing: -0.055em;
+  max-width: 11ch;
+}
+.vx-muted {
+  color: var(--vx-muted);
+}
+.vx-intro {
+  margin-top: 0.75rem;
+  line-height: 1.5;
+  max-width: 31ch;
+}
+.vx-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.vx-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1rem;
+}
+.vx-form label,
+.vx-text-command label {
+  display: grid;
+  gap: 0.36rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.vx-form select,
+.vx-text-command input {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.63rem;
+  border: 1px solid #c5ccbe;
+  background: #f8f6ed;
+  color: var(--vx-ink);
+  border-radius: 0.35rem;
+}
+input[type="range"],
+input[type="checkbox"],
+progress,
+meter {
+  accent-color: var(--vx-green);
+}
+.vx-slider > span {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem 0.4rem;
+}
+.vx-slider input {
+  margin-inline: 0;
+  width: 100%;
+}
+.vx-slider-value {
+  color: var(--vx-muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.vx-checks {
+  display: grid;
+  gap: 0.5rem;
+}
+.vx-checks label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.vx-checks input {
+  margin: 0;
+  width: 1rem;
+  height: 1rem;
+}
+.vx-start {
+  text-align: left;
+  min-height: 2.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 0.9rem;
+}
+.vx-start span {
+  font-size: 1.15rem;
+}
+.vx-preview {
+  width: 100%;
+  padding: clamp(0.55rem, 1.4vw, 1.25rem);
+  background: var(--vx-deep);
+  border-radius: 0.75rem;
+  box-shadow: 0 1.6rem 3.7rem #282b2a30;
+}
+.vx-board {
+  width: 100%;
+  aspect-ratio: 1;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 0.3rem;
+  overflow: hidden;
+  table-layout: fixed;
+  background: #dfe0c8;
+}
+.vx-square {
+  width: 12.5%;
+  height: 12.5%;
+  position: relative;
+  text-align: center;
+  vertical-align: middle;
+  background: #e8dec4;
+  color: #46564b;
+  padding: 0;
+}
+.vx-square-dark {
+  background: #678776;
+  color: #fff8df;
+}
+.vx-square-last {
+  background: #d8be79;
+  color: #2f3e34;
+}
+.vx-square-dark.vx-square-last {
+  background: #9a9f56;
+}
+.vx-rank,
+.vx-file {
+  position: absolute;
+  font-size: clamp(0.55rem, 0.95vw, 0.78rem);
+  font-weight: 750;
+  line-height: 1;
+}
+.vx-rank {
+  left: 0.28rem;
+  top: 0.22rem;
+}
+.vx-file {
+  right: 0.28rem;
+  bottom: 0.22rem;
+}
+.vx-piece {
+  display: inline-block;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -51%);
+  pointer-events: none;
+  font:
+    normal clamp(1.72rem, 5.15vw, 3.6rem) / 1 "DejaVu Sans",
+    "Segoe UI Symbol",
+    "Arial Unicode MS",
+    serif;
+}
+.vx-piece-w {
+  color: #fff8e4;
+  -webkit-text-stroke: 1px #343b30;
+  text-shadow: 0 2px 2px #1e342978;
+}
+.vx-piece-b {
+  color: #16352c;
+  text-shadow: 0 1px 0 #181d19;
+}
+.vx-board-caption {
+  text-align: center;
+  margin-top: 0.66rem;
+  color: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.vx-preview .vx-board-caption {
+  color: #f0e9d8;
+}
+.vx-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.2rem;
+  font-size: 0.78rem;
+  padding: 1.25rem;
+  margin-top: auto;
+}
+.vx-game {
+  padding-block: 1.9rem 2rem;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(1.3rem, 3.3vw, 2.7rem);
+}
+.vx-play-board {
+  border-radius: 0.75rem;
+  padding: 1rem;
+  background: var(--vx-deep);
+  color: #f0e9d8;
+}
+.vx-board-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+.vx-board-header h1 {
+  font: 550 clamp(1.4rem, 3vw, 2rem) / 1.1 var(--vx-display);
+}
+.vx-play-board .vx-text-button {
+  color: #f0e9d8;
+}
+.vx-play-board .vx-text-button:hover:not(:disabled) {
+  color: var(--vx-deep);
+}
+.vx-console {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.vx-interaction,
+.vx-history,
+.vx-diagnostics {
+  background: var(--vx-cream);
+  border: 1px solid var(--vx-line);
+  border-radius: 0.7rem;
+  padding: 1rem;
+}
+.vx-status {
+  min-height: 5.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  background: #e5eee3;
+  color: var(--vx-deep);
+  border-radius: 0.43rem;
+  padding: 0.8rem 1rem;
+}
+.vx-status[data-state="engine-thinking"],
+.vx-status[data-state="awaiting-confirmation"],
+.vx-status[data-state="awaiting-ready"] {
+  background: #f4e8cf;
+  color: #573b24;
+}
+.vx-status[data-state="error"] {
+  background: #f2ded7;
+  color: #6b2920;
+}
+.vx-status p {
+  font: 600 clamp(1.55rem, 2.8vw, 2.2rem) / 1.05 var(--vx-display);
+  letter-spacing: -0.03em;
+}
+.vx-status small {
+  display: block;
+  margin-top: 0.38rem;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+.vx-wave {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 0.15rem;
+  min-width: 2.45rem;
+  height: 2.45rem;
+  border-radius: 50%;
+  background: var(--vx-green);
+  color: #fffaf0;
+}
+.vx-wave i {
+  width: 0.12rem;
+  height: 0.38rem;
+  background: currentColor;
+  border-radius: 1rem;
+}
+.vx-wave i:nth-child(even) {
+  height: 0.68rem;
+}
+.vx-wave i:nth-child(3) {
+  height: 0.98rem;
+}
+.vx-feedback {
+  display: grid;
+  gap: 0.45rem 0.75rem;
+  margin: 0.95rem 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.vx-feedback dt,
+.vx-diagnostics dt {
+  font-size: 0.72rem;
+  color: var(--vx-muted);
+}
+.vx-feedback dd,
+.vx-diagnostics dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.vx-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.43rem;
+  margin: 0.74rem 0;
+}
+.vx-controls button {
+  font-size: 0.77rem;
+}
+.vx-text-command {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+}
+.vx-text-command > div {
+  display: flex;
+  gap: 0.35rem;
+}
+.vx-text-command input {
+  min-width: 0;
+  font-size: 0.85rem;
+}
+.vx-text-command button {
+  font-size: 0.82rem;
+  padding-inline: 0.85rem;
+}
+.vx-problem {
+  color: var(--vx-alert);
+  font-size: 0.88rem;
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.vx-history h2,
+.vx-diagnostics h2 {
+  font-size: 0.85rem;
+  margin-bottom: 0.6rem;
+}
+.vx-history p,
+.vx-diagnostics li {
+  font-size: 0.82rem;
+}
+.vx-history ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.34rem;
+  max-height: 8rem;
+  overflow: auto;
+}
+.vx-history li {
+  display: inline-flex;
+  gap: 0.32rem;
+  align-items: center;
+  font-size: 0.79rem;
+  padding: 0.24rem 0.42rem;
+  border-radius: 0.24rem;
+  background: #e6ecdf;
+}
+.vx-history li[data-color="b"] {
+  background: var(--vx-deep);
+  color: #fff8e6;
+}
+.vx-history li span {
+  opacity: 0.81;
+  font-size: 0.7rem;
+}
+.vx-diagnostics summary {
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 0.85rem;
+}
+.vx-diagnostics dl {
+  display: grid;
+  gap: 0.52rem;
+  margin: 0.8rem 0;
+}
+.vx-diagnostics dl div {
+  display: flex;
+  gap: 0.55rem;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.vx-diagnostics dd {
+  text-align: right;
+}
+.vx-diagnostics ul {
+  margin: 0;
+  padding-left: 1rem;
+}
+.vx-ptt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-size: 0.73rem;
+  color: var(--vx-muted);
+}
+.vx-ptt button {
+  touch-action: none;
+  user-select: none;
+}
+.vx-ptt button[aria-pressed="true"] {
+  background: #a05234;
+  color: #fffaf0;
+  border-color: #a05234;
+}
+.vx-game-physical {
+  width: min(55rem, calc(100% - 2.6rem));
+  grid-template-columns: minmax(0, 1fr);
+}
+.vx-game-physical .vx-interaction {
+  padding: clamp(0.85rem, 3vw, 1.65rem);
+}
+.vx-game-physical .vx-status {
+  padding: clamp(1.2rem, 5vw, 3.5rem);
+  gap: 1.3rem;
+  min-height: 10rem;
+}
+.vx-game-physical .vx-status p {
+  font-size: clamp(2.25rem, 7vw, 5.6rem);
+}
+.vx-game-physical .vx-wave {
+  transform: scale(1.25);
+}
+.vx-game-physical .vx-feedback {
+  grid-template-columns: 1fr;
+}
+.vx-latest-toggle {
+  margin-top: 0.6rem;
+  font-size: 0.76rem;
+}
+
+@media (max-width: 780px) {
+  .vx-layout {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 36rem;
+  }
+  .vx-preview {
+    max-width: 32rem;
+    justify-self: center;
+  }
+  .vx-setup {
+    padding-top: 1.45rem;
+    gap: 1.5rem;
+  }
+  .vx-game {
+    padding-top: 1.25rem;
+  }
+  .vx-piece {
+    font-size: clamp(1.65rem, 7.5vw, 3.35rem);
+  }
+}
+
+@media (max-width: 410px) {
+  .vx-header {
+    padding-inline: 0.8rem;
+  }
+  .vx-layout,
+  .vx-game-physical {
+    width: calc(100% - 1.6rem);
+  }
+  .vx-setup-card {
+    padding: 1.05rem;
+  }
+  .vx-play-board,
+  .vx-interaction,
+  .vx-history,
+  .vx-diagnostics {
+    padding: 0.72rem;
+  }
+  .vx-board-header {
+    flex-wrap: wrap;
+  }
+  .vx-game-physical .vx-status {
+    min-height: 7rem;
+  }
+  .vx-game-physical .vx-status p {
+    font-size: 1.9rem;
+  }
+}
