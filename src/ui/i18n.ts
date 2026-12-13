@@ -238,7 +238,8 @@ export const offlineText: Record<
     shell: "App shell cached",
     downloading: "Downloading offline assets",
     ready: "Offline ready",
-    unavailable: "Offline download unavailable",
+    development: "Offline download available in the production build",
+    unavailable: "Offline download unavailable in this browser",
     error: "Offline download interrupted",
   },
   it: {
@@ -246,7 +247,8 @@ export const offlineText: Record<
     shell: "Interfaccia disponibile offline",
     downloading: "Download delle risorse offline",
     ready: "Pronto per l’uso offline",
-    unavailable: "Download offline non disponibile",
+    development: "Download offline disponibile nella build di produzione",
+    unavailable: "Download offline non disponibile in questo browser",
     error: "Download offline interrotto",
   },
 };

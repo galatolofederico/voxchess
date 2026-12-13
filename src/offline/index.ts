@@ -6,6 +6,7 @@ export interface OfflineSnapshot {
     | "shell"
     | "downloading"
     | "ready"
+    | "development"
     | "unavailable"
     | "error";
   available: boolean;
@@ -170,7 +171,10 @@ async function clearDevelopmentServiceWorker(): Promise<void> {
 
 function startOffline(): void {
   if (import.meta.env.DEV) {
-    update({ state: "unavailable" });
+    // Service workers are intentionally not registered by the dev server.
+    // Say so plainly instead of reporting a missing production feature as an
+    // error in the header.
+    update({ state: "development" });
     developmentCleanup ??= clearDevelopmentServiceWorker().catch(
       () => undefined,
     );
