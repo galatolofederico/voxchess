@@ -18,7 +18,7 @@ export interface VoiceCallbacks {
   segment(audio: AudioSegment): void;
   progress(percent: number): void;
   level(level: number): void;
-  event(name: string): void;
+  event(name: string, timestamp?: number): void;
   error(error: unknown): void;
 }
 
@@ -108,8 +108,7 @@ export class ChessSession {
     for (const listener of this.listeners) listener();
   }
 
-  private mark(name: string): number {
-    const time = performance.now();
+  private mark(name: string, time = performance.now()): number {
     this.update({
       events: [...this.snapshot.events.slice(-79), { name, time }],
     });
@@ -168,8 +167,8 @@ export class ChessSession {
         segment: (audio) => void this.receiveAudio(audio),
         progress: (voiceProgress) => this.update({ voiceProgress }),
         level: (audioLevel) => this.update({ audioLevel }),
-        event: (name) => {
-          const time = this.mark(name);
+        event: (name, timestamp) => {
+          const time = this.mark(name, timestamp);
           if (name === "speech_end") this.speechEndedAt = time;
           if (
             name === "vad_segment_ready" &&
@@ -286,11 +285,15 @@ export class ChessSession {
         return;
       this.update({ asrMs: this.mark("asr_end") - start });
       this.setState("resolving");
-      await this.resolve(result.text, signal);
+      await this.resolve(result.text, signal, result.requiresConfirmation);
     });
   }
 
-  private async resolve(text: string, signal: AbortSignal): Promise<void> {
+  private async resolve(
+    text: string,
+    signal: AbortSignal,
+    requireConfirmation = false,
+  ): Promise<void> {
     const started = performance.now();
     const result = this.deps.resolver.resolve(
       text,
@@ -301,7 +304,7 @@ export class ChessSession {
       resolutionMs: this.mark("command_resolved") - started,
     });
     if (result.status === "resolved") {
-      await this.dispatch(result.command, signal);
+      await this.dispatch(result.command, signal, requireConfirmation);
       return;
     }
     if (result.status === "ambiguous") {
@@ -319,7 +322,16 @@ export class ChessSession {
     await this.advance(signal);
   }
 
-  private async dispatch(command: Command, signal: AbortSignal): Promise<void> {
+  private async dispatch(
+    command: Command,
+    signal: AbortSignal,
+    requireConfirmation: boolean,
+  ): Promise<void> {
+    if (requireConfirmation && command.kind !== "move") {
+      await this.speak(["please_repeat"], signal);
+      await this.advance(signal);
+      return;
+    }
     switch (command.kind) {
       case "repeat":
         await this.speak(
@@ -387,7 +399,11 @@ export class ChessSession {
             this.readyPending ? ["say_ready"] : ["illegal_move"],
             signal,
           );
-        } else if (this.settings.confirmMoves || this.confirmation) {
+        } else if (
+          requireConfirmation ||
+          this.settings.confirmMoves ||
+          this.confirmation
+        ) {
           this.confirmation = command;
           const move = this.game
             .legalMoves()

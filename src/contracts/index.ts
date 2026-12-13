@@ -38,6 +38,7 @@ export interface RecognitionResult {
   text: string;
   confidence?: number;
   alternatives?: string[];
+  requiresConfirmation?: boolean;
   inferenceMs: number;
 }
 
