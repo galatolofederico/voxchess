@@ -1,0 +1,42 @@
+{
+  "name": "voxchess",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "assets": "node scripts/prepare-assets.mjs",
+    "assets:verify": "node scripts/verify-assets.mjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "3.7.2",
+    "@ricky0123/vad-web": "0.0.29",
+    "chess.js": "1.4.0",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "stockfish": "17.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.33.0",
+    "@playwright/test": "1.54.2",
+    "@types/node": "22.17.1",
+    "@types/react": "19.1.10",
+    "@types/react-dom": "19.1.7",
+    "@vitejs/plugin-react": "4.7.0",
+    "eslint": "9.33.0",
+    "globals": "16.3.0",
+    "prettier": "3.6.2",
+    "typescript": "5.9.2",
+    "typescript-eslint": "8.39.1",
+    "vite": "6.4.3",
+    "vitest": "3.2.4"
+  }
+}
