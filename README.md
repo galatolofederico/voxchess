@@ -239,8 +239,9 @@ Stockfish's corresponding source alongside the engine.
 
 ## License and credits
 
-VoxChess is released under the [MIT License](LICENSE). Third-party components keep their
-own licenses; see [docs/licenses.md](docs/licenses.md) for the exact versions and sources.
+VoxChess is released under the [GNU General Public License v3.0](LICENSE). Third-party
+components keep their own licenses; see [docs/licenses.md](docs/licenses.md) for the exact
+versions and sources.
 
 - Engine: [Stockfish](https://stockfishchess.org) 17.1 (GPL-3.0), via
   [stockfish.js](https://github.com/nmrugg/stockfish.js)

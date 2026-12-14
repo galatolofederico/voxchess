@@ -1,6 +1,6 @@
 # Distribution and licenses
 
-VoxChess source is distributed under the MIT license. The static release includes the notices in `public/licenses/` and links to them from the application.
+VoxChess source is distributed under the GNU General Public License v3.0 (GPL-3.0-only). The static release includes the notices in `public/licenses/` and links to them from the application.
 
 | Component                                  | Distributed artifact and exact source                                                                                                                                                                  | License                                     |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
