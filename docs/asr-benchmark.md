@@ -19,7 +19,7 @@ node scripts/asr/benchmark.mjs firefox > /tmp/voxchess-asr-firefox.json
 
 The [fixture manifest](../tests/fixtures/asr-corpus.json) covers coordinate-only moves, explicit origins, captures, promotion, castling, a control command, negation, compound utterances, unrelated speech, silence and seeded noise. The default positive samples use eSpeak NG American English, British English and Italian voices. The genuine English negative clip is an excerpt of a public-domain reading, fetched at a pinned whisper.cpp revision and verified by SHA-256. [John F. Kennedy's inaugural address](https://commons.wikimedia.org/wiki/File:JFK_inaugural_address.ogg)
 
-With the [audio generation environment](speech-audio.md) installed, generate the same utterances in Kokoro `af_heart` and `if_sara`. The held-out manifest adds different coordinate and phrase patterns, controls, confusable unrelated words and a position where part of a compound utterance could itself become a legal move.
+With the Kokoro packages pinned in `scripts/asr/requirements-kokoro.txt` installed, generate the same utterances in Kokoro `af_heart` and `if_sara`. The held-out manifest adds different coordinate and phrase patterns, controls, confusable unrelated words and a position where part of a compound utterance could itself become a legal move.
 
 ```sh
 python scripts/asr/create-kokoro-corpus.py --cache /tmp/voxchess-kokoro --output /tmp/voxchess-kokoro-corpus

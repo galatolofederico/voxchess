@@ -1,68 +1,50 @@
 #!/usr/bin/env python3
-"""Build the English and Italian VoxChess speech assets with Kokoro on CPU."""
+"""Build the VoxChess speech assets with a ZONOS (tts-4) speech server.
+
+The model often keeps talking after short inputs: "Rook" comes out as
+"Rook, manes". Every take is therefore checked with a Whisper server
+(whisper.cpp, OpenAI-style /v1/audio/transcriptions) before it is kept:
+
+1. The transcript must say the expected letters, numbers or words. When the
+   expected words are followed by extra speech, the take is cut at a pause
+   right after them and the cut clip is transcribed again.
+2. It may not contain more separate bursts of speech than the text has parts.
+3. Its length, in milliseconds per syllable plus one, must be in line with
+   the other clips of its group: all squares, file names, rank names or phrases.
+
+Takes are generated with per-clip seeds until one passes. The passing take
+closest to its group's typical speaking rate is kept. Clips without a passing
+take keep their best take and are listed for review. The output is committed
+to the repository; builds only verify it (--verify).
+"""
 
 import argparse
+import difflib
 import hashlib
 import io
 import json
-import os
 from pathlib import Path
+import re
 import tempfile
-from urllib.request import urlopen
+import unicodedata
+import urllib.error
+import urllib.request
+import uuid
 import wave
+import zlib
+
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 VOCABULARY = ROOT / "src/speech/output/vocabulary.json"
 FILES = "abcdefgh"
 RANKS = "12345678"
 SAMPLE_RATE = 24000
-VOICES = {"en": ("en-us", "af_heart"), "it": ("it", "if_sara")}
-RELEASE = (
-    "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1"
-)
-MODEL = "kokoro-v1.0.int8.onnx"
-VOICES_FILE = "voices-v1.0.bin"
-DIGESTS = {
-    MODEL: "ae315a79b623f244700e4afb9246c46a26066782e049ba174bf3ba433970ee9c",
-    VOICES_FILE: "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
-}
-ENGLISH_FILES = dict(zip(FILES, ("ˈA", "bˈi", "sˈi", "dˈi", "ˈi", "ˈɛf", "ʤˈi", "ˈAʧ")))
-PHONEME_MAP = {
-    "a^ɪ": "I", "a^ʊ": "W", "d^z": "ʣ", "d^ʒ": "ʤ", "e^ɪ": "A",
-    "o^ʊ": "O", "ə^ʊ": "Q", "t^s": "ʦ", "t^ʃ": "ʧ", "ɔ^ɪ": "Y",
-}
 
 
 def digest(path):
     with path.open("rb") as file:
         return hashlib.file_digest(file, "sha256").hexdigest()
-
-
-def acquire(cache, name, override=None):
-    if override is not None:
-        if digest(override) != DIGESTS[name]:
-            raise ValueError(f"Unexpected SHA-256 for {override}")
-        return override
-
-    cache.mkdir(parents=True, exist_ok=True)
-    path = cache / name
-    if path.exists() and digest(path) == DIGESTS[name]:
-        return path
-
-    print(f"Downloading {name}", flush=True)
-    with tempfile.NamedTemporaryFile(dir=cache, delete=False) as file:
-        temporary = Path(file.name)
-        try:
-            with urlopen(f"{RELEASE}/{name}", timeout=120) as response:
-                while data := response.read(1024 * 1024):
-                    file.write(data)
-            file.close()
-            if digest(temporary) != DIGESTS[name]:
-                raise ValueError(f"Unexpected SHA-256 for {name}")
-            temporary.replace(path)
-        finally:
-            temporary.unlink(missing_ok=True)
-    return path
 
 
 def vocabulary():
@@ -78,50 +60,8 @@ def token_names(entries):
     )
 
 
-def phonemizer(language):
-    from phonemizer.backend import EspeakBackend
-
-    backend = EspeakBackend(
-        language, preserve_punctuation=True, with_stress=True,
-        tie="^", language_switch="remove-flags",
-    )
-
-    def phonemes(text):
-        result = backend.phonemize([text])[0].strip()
-        for source, target in PHONEME_MAP.items():
-            result = result.replace(source, target)
-        result = result.replace("^", "")
-        if language == "en-us":
-            result = result.replace("ː", "").replace("ɾ", "T").replace("ʔ", "t")
-        return result
-
-    return phonemes
-
-
-def script_phonemes(language, entries):
-    phonemes = phonemizer(VOICES[language][0])
-    words = {token: phonemes(text) for token, text in entries["phrases"].items()}
-    file_names = {file: phonemes(text) for file, text in zip(FILES, entries["files"])}
-    if language == "en":
-        file_names = ENGLISH_FILES
-
-    rank_names = {rank: phonemes(text) for rank, text in zip(RANKS, entries["ranks"])}
-    words.update({f"file_{file}": spoken for file, spoken in file_names.items()})
-    words.update({f"rank_{rank}": spoken for rank, spoken in rank_names.items()})
-    # Treat a square as two explicit words. The phonemizer can weaken Italian
-    # letter names like "di" when the pair is sent as ordinary running text.
-    words.update({
-        f"{file}{rank}": f"{file_names[file]} {rank_names[rank]}"
-        for file in FILES
-        for rank in RANKS
-    })
-    return words
-
-
 def pcm(samples):
-    import numpy as np
-
-    samples = np.asarray(samples).reshape(-1).copy()
+    samples = np.asarray(samples, dtype=np.float64).reshape(-1).copy()
     if not samples.size or not np.isfinite(samples).all():
         raise ValueError("Invalid synthesized audio")
     peak = np.max(np.abs(samples))
@@ -166,49 +106,438 @@ def atomic_write(path, data):
             temporary.unlink(missing_ok=True)
 
 
-def generate(output, cache, model_override, voices_override):
-    import onnxruntime as ort
-    from kokoro_onnx import Kokoro
+VOICES = {"en": ("en_us", "mark-en"), "it": ("it", "Lorenzo_it_M_1")}
+VOWELS = {"en": "aeiouy", "it": "aeiou"}
+# Squares try the natural form first, then "B, sei" with a short pause, which
+# the model pronounces more reliably.
+FALLBACK_AFTER = 10
+OUTLIER_Z = 3.5
+RATIO_RANGE = (0.6, 1.6)
+# Bursts of speech separated by at least this much near-silence count apart.
+BURST_GAP_MS = 250
+BURST_FLOOR_DB = -40
+# A cut after the expected words must land on a frame at least this quiet.
+CUT_FLOOR_DB = -35
+# Pauses inside a square ("B, sei") are shortened to this length.
+SQUARE_PAUSE_MS = 120
 
-    model = acquire(cache, MODEL, model_override)
-    voices = acquire(cache, VOICES_FILE, voices_override)
-    options = ort.SessionOptions()
-    options.intra_op_num_threads = 1
-    options.inter_op_num_threads = 1
-    session = ort.InferenceSession(str(model), options, providers=["CPUExecutionProvider"])
-    kokoro = Kokoro.from_session(session, str(voices))
+NUMBERS = {
+    "en": ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight"],
+    "it": ["zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto"],
+}
+# How Whisper may write each chess file letter, besides the letter itself.
+LETTERS = {
+    "en": {
+        "a": {"ay", "eh", "hey", "aye"}, "b": {"bee", "be"}, "c": {"see", "sea"},
+        "d": {"dee", "de"}, "e": {"ee"}, "f": {"eff", "ef"}, "g": {"gee", "jee"},
+        "h": {"aitch", "age"},
+    },
+    "it": {
+        "a": {"ah"}, "b": {"bi", "be"}, "c": {"ci"}, "d": {"di", "de"},
+        "e": {"eh"}, "f": {"effe", "ef", "eff"}, "g": {"gi"}, "h": {"acca"},
+    },
+}
 
-    for language, entries in vocabulary().items():
-        _, voice = VOICES[language]
-        directory = output / language
-        directory.mkdir(parents=True, exist_ok=True)
-        clips = {}
-        for token, phonemes in script_phonemes(language, entries).items():
-            samples, sample_rate = kokoro.create(phonemes, voice, is_phonemes=True, trim=False)
-            if sample_rate != SAMPLE_RATE:
-                raise ValueError(f"Unexpected sample rate: {sample_rate}")
-            samples = pcm(samples)
-            data = wav_file(samples)
-            filename = f"{token}.wav"
-            atomic_write(directory / filename, data)
-            clips[token] = {
-                "path": filename,
-                "durationMs": round(len(samples) * 1000 / SAMPLE_RATE, 3),
-                "bytes": len(data),
-                "sha256": hashlib.sha256(data).hexdigest(),
-            }
-        manifest = {
-            "version": 1,
-            "language": language,
-            "voice": voice,
-            "sampleRate": SAMPLE_RATE,
-            "clips": clips,
-        }
-        atomic_write(
-            directory / "manifest.json",
-            (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode(),
+
+def plain(text):
+    text = unicodedata.normalize("NFKD", text.lower().replace("’", "'"))
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    return re.findall(r"[a-z0-9]+", text)
+
+
+def symbols(language, text):
+    """Reduce a transcript to chess symbols such as ['b', '1']."""
+    names = {name: letter for letter, alts in LETTERS[language].items() for name in alts}
+    numbers = {word: str(i) for i, word in enumerate(NUMBERS[language])}
+    result = []
+    for word in plain(text):
+        for part in re.findall(r"[a-z]+|[0-9]", word):
+            if part in numbers:
+                result.append(numbers[part])
+            elif part.isdigit() or (len(part) == 1 and part in FILES):
+                result.append(part)
+            elif part in names:
+                result.append(names[part])
+            else:
+                result.append(f"?{part}")
+    return result
+
+
+def similarity(language, expected, heard):
+    """Character similarity of two texts, 0 when the transcript has extra words."""
+    numbers = NUMBERS[language]
+    expected = plain(expected)
+    got = [numbers[int(w)] if w.isdigit() and int(w) < len(numbers) else w for w in plain(heard)]
+    if not got or len(got) > len(expected) + 1:
+        return 0.0
+    return difflib.SequenceMatcher(None, " ".join(expected), " ".join(got)).ratio()
+
+
+def transcript_ok(language, group, token, text, heard):
+    if group == "square":
+        return symbols(language, heard) == [token[0], token[1]]
+    if group in ("file", "rank"):
+        return symbols(language, heard) == [token[-1]]
+    return similarity(language, text, heard) >= (0.85 if len(plain(text)) > 2 else 0.75)
+
+
+def allowed_bursts(group, text):
+    if group in ("file", "rank"):
+        return 1
+    if group == "square":
+        return 2
+    return len(re.findall(r"[.,?!;:]+(?=\s)|$", text.strip())) + 1
+
+
+def length_units(language, text):
+    """Syllables plus one, so single-syllable words are not over-penalized."""
+    return syllables(language, text) + 1
+
+
+def syllables(language, text):
+    count = 0
+    for word in plain(text):
+        n = len(re.findall(f"[{VOWELS[language]}]+", word))
+        if language == "en" and word.endswith("e") and n > 1 and not word.endswith("le"):
+            n -= 1
+        count += max(1, n)
+    return max(1, count)
+
+
+def seed_for(language, token, attempt):
+    return zlib.crc32(f"{language}/{token}/{attempt}".encode()) & 0x7FFFFFFF
+
+
+def to_wav(samples):
+    pcm16 = np.round(np.clip(samples, -1, 1) * 32767).astype("<i2")
+    return wav_file(pcm16)
+
+
+def synthesize(server, language, text, seed):
+    locale, voice = VOICES[language]
+    body = json.dumps({
+        "model": "tts4", "input": text, "voice": voice, "language": locale,
+        "response_format": "wav", "sample_rate": SAMPLE_RATE, "seed": seed,
+    }).encode()
+    request = urllib.request.Request(
+        f"{server}/v1/audio/speech", data=body,
+        headers={"content-type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=300) as response:
+            data = response.read()
+    except urllib.error.HTTPError as error:
+        raise RuntimeError(f"{error.code}: {error.read().decode(errors='replace')}") from error
+    with wave.open(io.BytesIO(data), "rb") as file:
+        if file.getnchannels() != 1 or file.getsampwidth() != 2:
+            raise ValueError("Expected mono 16-bit audio")
+        if file.getframerate() != SAMPLE_RATE:
+            raise ValueError(f"Unexpected sample rate {file.getframerate()}")
+        frames = file.readframes(file.getnframes())
+    samples = np.frombuffer(frames, "<i2").astype(np.float64) / 32768
+    if not samples.size or not np.abs(samples).max():
+        raise ValueError("Silent audio")
+    return samples
+
+
+class Whisper:
+    def __init__(self, server):
+        self.url = f"{server}/v1/audio/transcriptions"
+
+    def __call__(self, samples, language):
+        """Return (text, words) where words are (text, start, end) in seconds."""
+        boundary = uuid.uuid4().hex
+        fields = {"response_format": "verbose_json", "language": language,
+                  "temperature": "0", "timestamp_granularities[]": "word"}
+        body = b"".join(
+            f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+            for k, v in fields.items()
         )
-        print(f"Generated {len(clips)} {language} clips with {voice}", flush=True)
+        body += (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; '
+                 f'filename="clip.wav"\r\nContent-Type: audio/wav\r\n\r\n').encode()
+        body += to_wav(samples) + f"\r\n--{boundary}--\r\n".encode()
+        request = urllib.request.Request(
+            self.url, data=body,
+            headers={"content-type": f"multipart/form-data; boundary={boundary}"},
+        )
+        with urllib.request.urlopen(request, timeout=300) as response:
+            result = json.load(response)
+        words = []
+        for segment in result.get("segments", []):
+            for word in segment.get("words", []):
+                text = word["word"]
+                if words and not text.startswith(" ") and plain(text):
+                    previous = words[-1]
+                    words[-1] = (previous[0] + text, previous[1], word["end"])
+                elif plain(text):
+                    words.append((text.strip(), word["start"], word["end"]))
+        return " ".join(result.get("text", "").split()), words
+
+
+def frame_energy(samples, window):
+    count = len(samples) // window
+    return np.sqrt(np.mean(samples[:count * window].reshape(count, window) ** 2, axis=1))
+
+
+def bursts(samples):
+    energy = frame_energy(samples, SAMPLE_RATE // 100)
+    if not energy.size:
+        return 0
+    loud = energy > energy.max() * 10 ** (BURST_FLOOR_DB / 20)
+    total, quiet, started = 0, 0, False
+    for flag in loud:
+        if flag:
+            if not started or quiet >= BURST_GAP_MS // 10:
+                total += 1
+            started, quiet = True, 0
+        else:
+            quiet += 1
+    return total
+
+
+def quiet_cut(samples, start, end):
+    """Index of the quietest 10 ms frame in [start, end] seconds, if it is a pause."""
+    window = SAMPLE_RATE // 100
+    energy = frame_energy(samples, window)
+    first = max(0, int(start * 100))
+    last = min(len(energy), int(end * 100) + 1)
+    if first >= last:
+        return None
+    index = first + int(np.argmin(energy[first:last]))
+    if energy[index] > energy.max() * 10 ** (CUT_FLOOR_DB / 20):
+        return None
+    return index * window + window // 2
+
+
+def shorten_pauses(samples, longest_ms):
+    """Shorten internal near-silent runs to at most longest_ms."""
+    window = SAMPLE_RATE // 100
+    energy = frame_energy(samples, window)
+    if not energy.size:
+        return samples
+    quiet = energy < energy.max() * 10 ** (BURST_FLOOR_DB / 20)
+    loud = np.flatnonzero(~quiet)
+    keep = longest_ms // 10
+    pieces, position = [], 0
+    index = loud[0]
+    while index < loud[-1]:
+        if quiet[index]:
+            end = index
+            while quiet[end]:
+                end += 1
+            if end - index > keep:
+                # Keep half the allowed pause on each side of the removed part.
+                cut_start = (index + keep // 2) * window
+                cut_end = (end - (keep - keep // 2)) * window
+                pieces.append(samples[position:cut_start])
+                position = cut_end
+            index = end
+        else:
+            index += 1
+    pieces.append(samples[position:])
+    return np.concatenate(pieces)
+
+
+class Take:
+    def __init__(self, builder, token, attempt):
+        language = builder.language
+        group, text, spoken = builder.items[token]
+        spoken = spoken[min(attempt // FALLBACK_AFTER, len(spoken) - 1)]
+        self.spoken = spoken
+        self.seed = seed_for(language, token, attempt)
+        self.group = group
+        self.cut = False
+        raw = synthesize(builder.server, language, spoken, self.seed)
+        audio, self.heard, self.reasons = raw, None, []
+        if builder.asr:
+            ok = lambda heard: transcript_ok(language, group, token, text, heard)
+            self.heard, words = builder.asr(raw, language)
+            if not ok(self.heard):
+                audio = self.trim_extra(builder.asr, raw, words, ok, language, group, text)
+        if group == "square":
+            audio = shorten_pauses(audio, SQUARE_PAUSE_MS)
+        self.samples = pcm(audio)
+        self.duration_ms = len(self.samples) * 1000 / SAMPLE_RATE
+        self.rate = self.duration_ms / length_units(language, text)
+        self.bursts = bursts(self.samples.astype(np.float64) / 32768)
+        if self.bursts > allowed_bursts(group, text):
+            self.reasons.append(f"{self.bursts} bursts")
+
+    def trim_extra(self, asr, raw, words, ok, language, group, text):
+        """Cut extra speech after the expected words, then check the cut clip."""
+        prefixes = [i for i in range(1, len(words)) if ok(" ".join(w for w, _, _ in words[:i]))]
+        if group == "phrase" and prefixes:
+            # Prefer the prefix that best matches the whole phrase.
+            prefixes.sort(key=lambda i: -similarity(language, text, " ".join(w for w, _, _ in words[:i])))
+        for count in prefixes[:2]:
+            end = words[count - 1][2]
+            following = words[count][1]
+            cut = quiet_cut(raw, end - 0.06, max(end + 0.04, following + 0.08))
+            if cut is None:
+                continue
+            heard, _ = asr(raw[:cut], language)
+            if ok(heard):
+                self.cut = True
+                self.heard = f"{heard} [cut from {self.heard!r}]"
+                return raw[:cut]
+        self.reasons.append(f"heard {self.heard!r}")
+        return raw
+
+    @property
+    def passed(self):
+        return not self.reasons
+
+
+def group_stats(takes):
+    stats = {}
+    for group in {take.group for take in takes.values()}:
+        rates = np.array([t.rate for t in takes.values() if t.group == group and t.passed]
+                         or [t.rate for t in takes.values() if t.group == group])
+        median = float(np.median(rates))
+        mad = float(np.median(np.abs(rates - median))) * 1.4826 or median * 0.05
+        stats[group] = (median, mad)
+    return stats
+
+
+def length_problems(take, stats):
+    median, mad = stats[take.group]
+    z = (take.rate - median) / mad
+    ratio = take.rate / median
+    found = []
+    if abs(z) > OUTLIER_Z:
+        found.append(f"z={z:+.1f}")
+    if not RATIO_RANGE[0] <= ratio <= RATIO_RANGE[1]:
+        found.append(f"ratio={ratio:.2f}")
+    return found
+
+
+def score(take, stats):
+    """Sort key: passing, in-range takes first, then uncut, then closest to median."""
+    median, mad = stats[take.group]
+    return (not take.passed, bool(length_problems(take, stats)), take.cut,
+            abs(take.rate - median) / mad)
+
+
+class Builder:
+    def __init__(self, language, entries, server, asr):
+        self.language, self.server, self.asr = language, server, asr
+        ranks = dict(zip(RANKS, entries["ranks"]))
+        # Capital letters: the model reads "C" as the letter but "ci" as "si".
+        # A capital first letter makes short words like "Da" far more reliable.
+        # Each item is (group, expected text, spoken forms to try in order).
+        self.items = {t: ("phrase", text, (text[:1].upper() + text[1:],))
+                      for t, text in entries["phrases"].items()}
+        self.items.update({f"file_{f}": ("file", f.upper(), (f"{f.upper()}.",)) for f in FILES})
+        self.items.update({f"rank_{r}": ("rank", w, (f"{w.capitalize()}.",))
+                           for r, w in ranks.items()})
+        self.items.update({
+            f"{f}{r}": ("square", f"{f.upper()} {ranks[r]}",
+                        (f"{f.upper()} {ranks[r]}", f"{f.upper()}, {ranks[r]}"))
+            for f in FILES for r in RANKS
+        })
+        self.attempts = {token: 0 for token in self.items}
+        self.candidates = {token: [] for token in self.items}
+
+    def take(self, token):
+        for _ in range(5):
+            attempt = self.attempts[token]
+            self.attempts[token] += 1
+            try:
+                take = Take(self, token, attempt)
+            except (RuntimeError, ValueError) as error:
+                print(f"  {token}: seed {seed_for(self.language, token, attempt)} failed: {error}",
+                      flush=True)
+                continue
+            self.candidates[token].append(take)
+            return take
+        raise RuntimeError(f"No audio for {self.language}/{token}")
+
+    def first_pass(self, max_attempts):
+        for index, token in enumerate(self.items, 1):
+            while len(self.candidates[token]) < max_attempts:
+                take = self.take(token)
+                if take.passed:
+                    break
+            tries = len(self.candidates[token])
+            status = ("ok, cut" if take.cut else "ok") if take.passed else "NO PASSING TAKE"
+            print(f"{self.language} {index:3}/{len(self.items)} {token:17} {tries:2} takes {status}"
+                  + ("" if take.passed else f" ({'; '.join(take.reasons)})"), flush=True)
+
+    def chosen(self, stats=None):
+        stats = stats or group_stats({t: c[-1] for t, c in self.candidates.items()})
+        return {t: min(c, key=lambda take: score(take, stats)) for t, c in self.candidates.items()}
+
+    def length_passes(self, rounds, max_attempts):
+        for round_number in range(1, rounds + 1):
+            chosen = self.chosen()
+            stats = group_stats(chosen)
+            flagged = {t: p for t, take in chosen.items() if (p := length_problems(take, stats))}
+            if not flagged:
+                return
+            print(f"{self.language}: length round {round_number}: {len(flagged)} outliers", flush=True)
+            for token, reasons in flagged.items():
+                before = chosen[token]
+                for _ in range(4):
+                    if len(self.candidates[token]) >= max_attempts:
+                        break
+                    take = self.take(token)
+                    if take.passed and not length_problems(take, stats):
+                        break
+                after = min(self.candidates[token], key=lambda take: score(take, stats))
+                fixed = after.passed and not length_problems(after, stats)
+                print(f"  {token:17} {self.items[token][1]!r}: {', '.join(reasons)}"
+                      f" ({before.duration_ms:.0f} ms) -> {after.duration_ms:.0f} ms"
+                      f"{'' if fixed else ' still flagged'}", flush=True)
+
+
+def build_language(language, entries, args, asr, report):
+    builder = Builder(language, entries, args.server, asr)
+    builder.first_pass(args.max_attempts)
+    builder.length_passes(args.length_rounds, args.max_attempts * 2)
+    chosen = builder.chosen()
+    stats = group_stats(chosen)
+
+    directory = args.output / language
+    directory.mkdir(parents=True, exist_ok=True)
+    clips, review = {}, []
+    for token, take in chosen.items():
+        group, text, spoken = builder.items[token]
+        flags = take.reasons + length_problems(take, stats)
+        if flags:
+            review.append((token, text, flags))
+        data = wav_file(take.samples)
+        atomic_write(directory / f"{token}.wav", data)
+        clips[token] = {
+            "path": f"{token}.wav",
+            "durationMs": round(take.duration_ms, 3),
+            "bytes": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "seed": take.seed,
+        }
+        report.append({
+            "language": language, "token": token, "group": group, "text": take.spoken,
+            "heard": take.heard, "cut": take.cut, "durationMs": round(take.duration_ms),
+            "msPerUnit": round(take.rate, 1), "bursts": take.bursts,
+            "takes": len(builder.candidates[token]), "seed": take.seed, "flags": flags,
+        })
+    manifest = {
+        "version": 1, "language": language, "voice": VOICES[language][1],
+        "sampleRate": SAMPLE_RATE, "clips": clips,
+    }
+    atomic_write(
+        directory / "manifest.json",
+        (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode(),
+    )
+    for group, (median, mad) in sorted(stats.items()):
+        print(f"{language}: {group:7} median {median:.0f} ms per syllable+1 (MAD {mad:.0f})")
+    total = sum(len(c) for c in builder.candidates.values())
+    cut = sum(take.cut for take in chosen.values())
+    print(f"Generated {len(clips)} {language} clips with {VOICES[language][1]} "
+          f"from {total} takes ({cut} cut after the expected words)")
+    if review:
+        print(f"{language}: {len(review)} clips need review:")
+        for token, text, flags in review:
+            print(f"  {token:17} {text!r}: {'; '.join(flags)}")
 
 
 def verify(output):
@@ -244,19 +573,35 @@ def verify(output):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--server", default="http://localhost:5030", help="ZONOS server.")
+    parser.add_argument("--asr-server", default="http://localhost:5010",
+                        help="whisper.cpp server for the transcript check.")
+    parser.add_argument("--no-asr", action="store_true", help="Skip the transcript check.")
     parser.add_argument("--output", type=Path, default=ROOT / "public/audio")
-    parser.add_argument(
-        "--cache", type=Path,
-        default=Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "voxchess/kokoro",
-    )
-    parser.add_argument("--model", type=Path)
-    parser.add_argument("--voices", type=Path)
-    parser.add_argument("--verify", action="store_true", help="Only verify an existing build.")
+    parser.add_argument("--language", choices=sorted(VOICES), action="append")
+    parser.add_argument("--max-attempts", type=int, default=20,
+                        help="Takes per clip in the first pass.")
+    parser.add_argument("--length-rounds", type=int, default=3)
+    parser.add_argument("--report", type=Path, help="Write per-clip details as JSON.")
+    parser.add_argument("--verify", action="store_true",
+                        help="Only verify the committed clips; needs no server.")
     args = parser.parse_args()
-    if not args.verify:
-        generate(args.output, args.cache, args.model, args.voices)
-    verify(args.output)
+    if args.verify:
+        verify(args.output)
+        return
+    args.server = args.server.rstrip("/")
+    asr = None if args.no_asr else Whisper(args.asr_server.rstrip("/"))
+    report = []
+    for language, entries in vocabulary().items():
+        if not args.language or language in args.language:
+            build_language(language, entries, args, asr, report)
+    if not args.language:
+        verify(args.output)
+    if args.report:
+        args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n",
+                               encoding="utf-8")
 
 
 if __name__ == "__main__":

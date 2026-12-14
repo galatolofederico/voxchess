@@ -169,8 +169,8 @@ flowchart LR
   runs in its own worker. Every move it returns is checked against the legal moves
   before it is applied.
 - **Speaking.** Announcements are stitched together from short clips generated ahead of
-  time with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), so they sound natural
-  and need no speech synthesis at runtime.
+  time with a ZONOS speech model and checked with Whisper, so they sound natural and
+  need no speech synthesis at runtime.
 - **Static and offline.** The site is plain static files. A service worker caches each
   asset after checking its size and SHA-256 digest. No cross-origin isolation headers
   are needed, so it runs on any HTTPS host, GitHub Pages included.
@@ -187,9 +187,7 @@ the app's own origin.
 
 ```sh
 npm ci --ignore-scripts
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -r scripts/requirements-audio.txt
-VOXCHESS_PYTHON=.venv/bin/python npm run assets   # download models, engine and voices
+npm run assets    # download models and engine, verify the committed voice clips
 npm run assets:verify
 npm run dev       # dev server with hot reload
 npm run build     # type-check, then build the static site into dist/
@@ -249,6 +247,6 @@ versions and sources.
   [vosk-browser](https://github.com/lichess-org/vosk-browser) worker (Apache-2.0)
 - Voice activity detection: [Silero VAD](https://github.com/snakers4/silero-vad) (MIT) via
   [vad-web](https://github.com/ricky0123/vad) (ISC)
-- Voices: generated with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache-2.0)
+- Voices: generated with a ZONOS speech model (see [speech assets](docs/speech-audio.md))
 - Rules: [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause)
 - Pieces: Colin M.L. Burnett (CC BY-SA 3.0)

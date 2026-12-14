@@ -1,4 +1,4 @@
-# Kokoro speech generation. Use CPython 3.12.
+# Kokoro corpus for the ASR benchmark (scripts/asr/create-kokoro-corpus.py). Use CPython 3.12.
 attrs==26.1.0
 babel==2.19.0
 cloudpickle==3.1.3

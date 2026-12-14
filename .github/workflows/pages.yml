@@ -25,10 +25,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: scripts/requirements-audio.txt
       - run: npm ci --ignore-scripts
-      - run: python -m pip install -r scripts/requirements-audio.txt
       - run: npm run assets
       - run: node scripts/prepare-stockfish-source.mjs
       - run: npm run build

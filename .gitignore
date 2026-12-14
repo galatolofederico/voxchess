@@ -6,6 +6,5 @@ test-results/
 public/engines/
 public/models/
 public/runtime/
-public/audio/
 .venv/
 __pycache__/

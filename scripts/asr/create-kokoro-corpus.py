@@ -2,16 +2,81 @@
 """Generate a natural synthetic copy of the development ASR benchmark corpus."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import sys
+import tempfile
+from urllib.request import urlopen
 
 import onnxruntime as ort
 from kokoro_onnx import Kokoro
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
-from generate_audio import MODEL, VOICES, VOICES_FILE, acquire, pcm, phonemizer, wav_file
+from generate_audio import pcm, wav_file  # noqa: E402
+
+VOICES = {"en": ("en-us", "af_heart"), "it": ("it", "if_sara")}
+RELEASE = (
+    "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.1"
+)
+MODEL = "kokoro-v1.0.int8.onnx"
+VOICES_FILE = "voices-v1.0.bin"
+DIGESTS = {
+    MODEL: "ae315a79b623f244700e4afb9246c46a26066782e049ba174bf3ba433970ee9c",
+    VOICES_FILE: "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+}
+PHONEME_MAP = {
+    "a^ɪ": "I", "a^ʊ": "W", "d^z": "ʣ", "d^ʒ": "ʤ", "e^ɪ": "A",
+    "o^ʊ": "O", "ə^ʊ": "Q", "t^s": "ʦ", "t^ʃ": "ʧ", "ɔ^ɪ": "Y",
+}
+
+
+def digest(path):
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def acquire(cache, name):
+    cache.mkdir(parents=True, exist_ok=True)
+    path = cache / name
+    if path.exists() and digest(path) == DIGESTS[name]:
+        return path
+
+    print(f"Downloading {name}", flush=True)
+    with tempfile.NamedTemporaryFile(dir=cache, delete=False) as file:
+        temporary = Path(file.name)
+        try:
+            with urlopen(f"{RELEASE}/{name}", timeout=120) as response:
+                while data := response.read(1024 * 1024):
+                    file.write(data)
+            file.close()
+            if digest(temporary) != DIGESTS[name]:
+                raise ValueError(f"Unexpected SHA-256 for {name}")
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+    return path
+
+
+def phonemizer(language):
+    from phonemizer.backend import EspeakBackend
+
+    backend = EspeakBackend(
+        language, preserve_punctuation=True, with_stress=True,
+        tie="^", language_switch="remove-flags",
+    )
+
+    def phonemes(text):
+        result = backend.phonemize([text])[0].strip()
+        for source, target in PHONEME_MAP.items():
+            result = result.replace(source, target)
+        result = result.replace("^", "")
+        if language == "en-us":
+            result = result.replace("ː", "").replace("ɾ", "T").replace("ʔ", "t")
+        return result
+
+    return phonemes
 
 
 def main():

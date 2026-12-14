@@ -1,7 +1,6 @@
 import { copyFile, mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
-import { spawnSync } from "node:child_process";
 import { engineAssets, vadAssets } from "./asset-inventory.mjs";
 
 const root = new URL("..", import.meta.url);
@@ -44,20 +43,5 @@ if (process.argv.includes("--native-only")) process.exit(0);
 const { prepareVoskAssets } = await import("./prepare-vosk.mjs");
 await prepareVoskAssets();
 
-const args = process.argv.slice(2);
-if (!args.includes("--skip-audio")) {
-  const python = process.env.VOXCHESS_PYTHON ?? "python3";
-  const result = spawnSync(
-    python,
-    [
-      new URL("generate_audio.py", import.meta.url).pathname,
-      "--output",
-      join(publicRoot, "audio"),
-      ...args,
-    ],
-    { stdio: "inherit" },
-  );
-  if (result.error) throw result.error;
-  if (result.status !== 0) process.exit(result.status ?? 1);
-}
+// Speech clips are committed under public/audio; see docs/speech-audio.md.
 await import("./verify-assets.mjs");
