@@ -1,0 +1,841 @@
+{
+  "clips": {
+    "a1": {
+      "bytes": 34816,
+      "durationMs": 724.417,
+      "path": "a1.wav",
+      "seed": 1117140554,
+      "sha256": "2bb769ad45c5d194b895b960b7b60e1d4b7c637fc26021067658a83f3555fd29"
+    },
+    "a2": {
+      "bytes": 34074,
+      "durationMs": 708.958,
+      "path": "a2.wav",
+      "seed": 1087408147,
+      "sha256": "2fcb7437ef1c6895b55ed401372905400023703a17dafafaaad77d7021b66f2d"
+    },
+    "a3": {
+      "bytes": 34632,
+      "durationMs": 720.583,
+      "path": "a3.wav",
+      "seed": 1091756580,
+      "sha256": "4fae5ca88687be7c4daf96f900e6d561b747edfda980f375847a48f3e0a5fd0f"
+    },
+    "a4": {
+      "bytes": 48898,
+      "durationMs": 1017.792,
+      "path": "a4.wav",
+      "seed": 1147008161,
+      "sha256": "867b7c3a2fb1bc2c6365ead11e91eec91d212947e824bd5f9192970e35a96a50"
+    },
+    "a5": {
+      "bytes": 44248,
+      "durationMs": 920.917,
+      "path": "a5.wav",
+      "seed": 1168088726,
+      "sha256": "f4c4714410d9d04c2c98499e6bbcf7d135420ecff209e0ca353adf6fccb6b028"
+    },
+    "a6": {
+      "bytes": 39440,
+      "durationMs": 820.75,
+      "path": "a6.wav",
+      "seed": 1205412047,
+      "sha256": "fe4900057e81838194bf95b7e76731be1c015a5629320f157d646df7fe61230f"
+    },
+    "a7": {
+      "bytes": 38116,
+      "durationMs": 793.167,
+      "path": "a7.wav",
+      "seed": 1176193784,
+      "sha256": "483fbe4ca4d7ed674ad16a9619f50f91d7763357e2106895f9455e017f2767d8"
+    },
+    "a8": {
+      "bytes": 34678,
+      "durationMs": 721.542,
+      "path": "a8.wav",
+      "seed": 1296502213,
+      "sha256": "3b4616f89897be19a6c0efd8a2f6efb18533571017a7c2c329d68c0aebe3e140"
+    },
+    "b1": {
+      "bytes": 35228,
+      "durationMs": 733.0,
+      "path": "b1.wav",
+      "seed": 1344510372,
+      "sha256": "824be10c6c4d40bae28d6d462368838e8f0b25659e2bb17ed09943551cefe84e"
+    },
+    "b2": {
+      "bytes": 40782,
+      "durationMs": 848.708,
+      "path": "b2.wav",
+      "seed": 1382361085,
+      "sha256": "1458b0f4f7b8a6c51cd73d3c6ea2153d09c7247f47a3b99b635b9da75ba082c5"
+    },
+    "b3": {
+      "bytes": 36378,
+      "durationMs": 756.958,
+      "path": "b3.wav",
+      "seed": 1403473354,
+      "sha256": "fcb86132c9c9ef14e0aa95c55f01f1327b4ec78e8e43e4bdc73b8cc36746ce89"
+    },
+    "b4": {
+      "bytes": 47224,
+      "durationMs": 982.917,
+      "path": "b4.wav",
+      "seed": 1458068303,
+      "sha256": "36e0316ecc5fbba88db3759dc3700f03b7aea84472aefa68fdf63eb41060d343"
+    },
+    "b5": {
+      "bytes": 39536,
+      "durationMs": 822.75,
+      "path": "b5.wav",
+      "seed": 1462382968,
+      "sha256": "9564f0b8b6de7800e1b278fc8d483b99db2bf10f21ee60c49b00d489d0e2e43a"
+    },
+    "b6": {
+      "bytes": 33316,
+      "durationMs": 693.167,
+      "path": "b6.wav",
+      "seed": 577486775,
+      "sha256": "f2abb04f91a421b859589edd2fb14aa4c2c65f8270e49c87591560cd8cde33ee"
+    },
+    "b7": {
+      "bytes": 42020,
+      "durationMs": 874.5,
+      "path": "b7.wav",
+      "seed": 1420748054,
+      "sha256": "fab25748410444c3114717e4f77c22893dd21aaaa64dffb7aa17602323c39bc4"
+    },
+    "b8": {
+      "bytes": 39754,
+      "durationMs": 827.292,
+      "path": "b8.wav",
+      "seed": 1609736747,
+      "sha256": "b1a99e77f4ec3f1ebd75868193f065ea955e2c943f2cfeb947de1ada7bfa5263"
+    },
+    "bishop": {
+      "bytes": 49226,
+      "durationMs": 1024.625,
+      "path": "bishop.wav",
+      "seed": 1234246422,
+      "sha256": "76c33b3ddb1d912097ec358db249937dea9a516dde4e7bf58634b3f8036a50c9"
+    },
+    "c1": {
+      "bytes": 26834,
+      "durationMs": 558.125,
+      "path": "c1.wav",
+      "seed": 530107991,
+      "sha256": "17eab402ad5e897bf5d165aa06f5f9934786d7182f6537b0d45da272c4b198fe"
+    },
+    "c2": {
+      "bytes": 31510,
+      "durationMs": 655.542,
+      "path": "c2.wav",
+      "seed": 1792622744,
+      "sha256": "28b5fafe5763d596422aa16bd6436d2b1694be573d7074921068d1b08a5a771f"
+    },
+    "c3": {
+      "bytes": 27304,
+      "durationMs": 567.917,
+      "path": "c3.wav",
+      "seed": 1796942511,
+      "sha256": "03fcf6b158c93e514fe908c5b01eb89e9bd68a5d5ae41cb1eefa7bdc9ced1168"
+    },
+    "c4": {
+      "bytes": 41372,
+      "durationMs": 861.0,
+      "path": "c4.wav",
+      "seed": 1851014186,
+      "sha256": "8b0c8e26499afa79c321689a27f04a777f9771c82a668cb137ca654bb02f1641"
+    },
+    "c5": {
+      "bytes": 45172,
+      "durationMs": 940.167,
+      "path": "c5.wav",
+      "seed": 1872123421,
+      "sha256": "5f3e78f6f0aae661d4de110b78d04759b444b02c94ae5e04c820f1281dda1929"
+    },
+    "c6": {
+      "bytes": 38076,
+      "durationMs": 792.333,
+      "path": "c6.wav",
+      "seed": 450353362,
+      "sha256": "98b05323216f0ed9bc84c84ae912766fdbe1144dccf5b40c2f00bfb61f6a01bc"
+    },
+    "c7": {
+      "bytes": 37992,
+      "durationMs": 790.583,
+      "path": "c7.wav",
+      "seed": 1813152371,
+      "sha256": "26b53205ac93ed7bf774bc8583eacb4de22b04aad6cccc0d0fbba1acae5b7a15"
+    },
+    "c8": {
+      "bytes": 35454,
+      "durationMs": 737.708,
+      "path": "c8.wav",
+      "seed": 1733215566,
+      "sha256": "531c179a39f1f4d46ab23627132e4802eef8aabdae33f95fec1d5ba04d7c5a2f"
+    },
+    "cancelled": {
+      "bytes": 43954,
+      "durationMs": 914.792,
+      "path": "cancelled.wav",
+      "seed": 1402430223,
+      "sha256": "9fddcc5fc099cc6a549755b7108205c8ec13b9509aaedca5eb550e5d6afdba79"
+    },
+    "castle_kingside": {
+      "bytes": 56980,
+      "durationMs": 1186.167,
+      "path": "castle_kingside.wav",
+      "seed": 2064054327,
+      "sha256": "390084720e42cd449ba3d9fd919904bef2787292806dc8f2453d87d6fe79501a"
+    },
+    "castle_queenside": {
+      "bytes": 52216,
+      "durationMs": 1086.917,
+      "path": "castle_queenside.wav",
+      "seed": 689529328,
+      "sha256": "08887f233098a9f06df125e6fe86abc2d62b3d6cb4f0caa3defc10548941376d"
+    },
+    "check": {
+      "bytes": 38772,
+      "durationMs": 806.833,
+      "path": "check.wav",
+      "seed": 362738288,
+      "sha256": "35bc6c2a4271d22a42ebaf1d9ad26732f7dcfe4f9dac09f5e55f63480475e1f3"
+    },
+    "checkmate": {
+      "bytes": 54634,
+      "durationMs": 1137.292,
+      "path": "checkmate.wav",
+      "seed": 658759836,
+      "sha256": "dd23b858ca4bf52d8d271bd4f8f8c1f43123b377db657c86c653439fd198e3bc"
+    },
+    "confirm": {
+      "bytes": 77024,
+      "durationMs": 1603.75,
+      "path": "confirm.wav",
+      "seed": 1985745098,
+      "sha256": "17ec7b22bce4698ee1d6a5704d75b7e3d63183a9978cc39b36ac30ab7ffb5e45"
+    },
+    "confirm_new_game": {
+      "bytes": 209962,
+      "durationMs": 4373.292,
+      "path": "confirm_new_game.wav",
+      "seed": 811642803,
+      "sha256": "74f860298757f7318e6e257ebeeebe5b17afb04ed49ac1f744d5a7d34475e6fe"
+    },
+    "confirm_resign": {
+      "bytes": 180786,
+      "durationMs": 3765.458,
+      "path": "confirm_resign.wav",
+      "seed": 1310518959,
+      "sha256": "92ecaf7b4dac35c3ad67b1302393c64288338f1d1d193dec450fc93cc89b8c73"
+    },
+    "d1": {
+      "bytes": 41220,
+      "durationMs": 857.833,
+      "path": "d1.wav",
+      "seed": 1967703672,
+      "sha256": "2fd21ad8997e83c717acc5d41e23eb3129e5f6486568cb12bc2c0959f0d1072f"
+    },
+    "d2": {
+      "bytes": 40936,
+      "durationMs": 851.917,
+      "path": "d2.wav",
+      "seed": 1997436961,
+      "sha256": "80a9fbff489de3c97ca2f815761e62998e61c011388bb9b18c6059fb40407896"
+    },
+    "d3": {
+      "bytes": 32622,
+      "durationMs": 678.708,
+      "path": "d3.wav",
+      "seed": 1993085462,
+      "sha256": "8ce10d8cc7fcac4e15b69919d3357b0d22178a78c503b6338acc0ddf83c65a8a"
+    },
+    "d4": {
+      "bytes": 42476,
+      "durationMs": 884.0,
+      "path": "d4.wav",
+      "seed": 1937966227,
+      "sha256": "cb63f6c89738c5ad8c95cf36b1d8fa22642fe5658ca339a9155d6f2ddee6b7e8"
+    },
+    "d5": {
+      "bytes": 43576,
+      "durationMs": 906.917,
+      "path": "d5.wav",
+      "seed": 1916890788,
+      "sha256": "6405f6d79838819a236964e26f711ac7720907db46245506468d276ce4765769"
+    },
+    "d6": {
+      "bytes": 39426,
+      "durationMs": 820.458,
+      "path": "d6.wav",
+      "seed": 1879560445,
+      "sha256": "7a1000d059c4b0393fffc128a8369a5909f1e41e499993ee5485f0980b88aeda"
+    },
+    "d7": {
+      "bytes": 38648,
+      "durationMs": 804.25,
+      "path": "d7.wav",
+      "seed": 1908783818,
+      "sha256": "e9973803acf5cda964dc2e7b6cb8693864a15f077b1c4d733b651e18ef0d77c7"
+    },
+    "d8": {
+      "bytes": 37314,
+      "durationMs": 776.458,
+      "path": "d8.wav",
+      "seed": 2056912375,
+      "sha256": "b56f5198dc795bfdf349c0891c87d33b054d4c6762c9cefda3f33b9e02bf495d"
+    },
+    "draw": {
+      "bytes": 24102,
+      "durationMs": 501.208,
+      "path": "draw.wav",
+      "seed": 1907420639,
+      "sha256": "8a26fee6e08a9ef03049c1456428cae18b7d5608d8aecb2184392afdcae10ecb"
+    },
+    "e1": {
+      "bytes": 36780,
+      "durationMs": 765.333,
+      "path": "e1.wav",
+      "seed": 1307877661,
+      "sha256": "05289c3f3f03e5d547e05f3e0412f23b30d23656ec456d3e16ac5fb50fe15392"
+    },
+    "e2": {
+      "bytes": 38432,
+      "durationMs": 799.75,
+      "path": "e2.wav",
+      "seed": 1337073476,
+      "sha256": "d44f83c0efcf7ab345f5743f44455a3a0a48baf6d176a00964f19553440a6374"
+    },
+    "e3": {
+      "bytes": 39104,
+      "durationMs": 813.75,
+      "path": "e3.wav",
+      "seed": 1315992947,
+      "sha256": "2a5b661b5931617beb294ba6432201b93b07019af71ace69c0712cd5ebbc4d59"
+    },
+    "e4": {
+      "bytes": 33450,
+      "durationMs": 695.958,
+      "path": "e4.wav",
+      "seed": 1262445558,
+      "sha256": "ef6dd84f363e6e581928124be40489cc6bdcd782ef53c42032b9294c035768b9"
+    },
+    "e5": {
+      "bytes": 40648,
+      "durationMs": 845.917,
+      "path": "e5.wav",
+      "seed": 1258097089,
+      "sha256": "e6d66ba43656bc5933a386b6e3aaaec8d028075a0bc21ad5b7479a154ce64ccf"
+    },
+    "e6": {
+      "bytes": 36464,
+      "durationMs": 758.75,
+      "path": "e6.wav",
+      "seed": 953238295,
+      "sha256": "948d19134b4920c11b6e2166bbf7a99e6b880b0a2fe62d51ffa93e91a220eb2b"
+    },
+    "e7": {
+      "bytes": 36928,
+      "durationMs": 768.417,
+      "path": "e7.wav",
+      "seed": 1232723375,
+      "sha256": "95fee0eeb55673024fa1bd8a874ea887e41a5f1752a371e6360b8e19e96fe151"
+    },
+    "e8": {
+      "bytes": 31968,
+      "durationMs": 665.083,
+      "path": "e8.wav",
+      "seed": 1109760658,
+      "sha256": "eda9f32b2ed176601d2ee92695b6ca5f325ee8c1023558b7c948a32300b478d9"
+    },
+    "en_passant": {
+      "bytes": 58884,
+      "durationMs": 1225.833,
+      "path": "en_passant.wav",
+      "seed": 1515997375,
+      "sha256": "3acda780b8e82d52c05b465a5fca3cdc16fdd8017e0a90e3a9089d110f972f96"
+    },
+    "engine_thinking": {
+      "bytes": 81978,
+      "durationMs": 1706.958,
+      "path": "engine_thinking.wav",
+      "seed": 1894587717,
+      "sha256": "91823c2c68f6434753d11432795943be45aae41b9d14fdf56e386dda14d9e94b"
+    },
+    "error": {
+      "bytes": 86446,
+      "durationMs": 1800.042,
+      "path": "error.wav",
+      "seed": 1608682082,
+      "sha256": "e67bbd4a5d965c844cbf1190175f83c401bf292c2c2e81745867ba684c6f4739"
+    },
+    "f1": {
+      "bytes": 44922,
+      "durationMs": 934.958,
+      "path": "f1.wav",
+      "seed": 1598099187,
+      "sha256": "a13483fb3acf407e4f5c8f251993ab0c4bf28a58659f1d8400173937c7fa0396"
+    },
+    "f2": {
+      "bytes": 49452,
+      "durationMs": 1029.333,
+      "path": "f2.wav",
+      "seed": 1560785066,
+      "sha256": "2ec22ec4ab554045e3d2547da5d09440a710ad935280b98e09dd53b78f3da241"
+    },
+    "f3": {
+      "bytes": 42476,
+      "durationMs": 884.0,
+      "path": "f3.wav",
+      "seed": 1556470429,
+      "sha256": "d8fc2b1fb7266e3cd942ce57c3616ee82e97d25619e460ef27426d585535b312"
+    },
+    "f4": {
+      "bytes": 52852,
+      "durationMs": 1100.167,
+      "path": "f4.wav",
+      "seed": 1502268440,
+      "sha256": "eb59fa5de32865dc0ba1c703c5cff42d492d3a42f5b40ae8e5a4e1acb9b4d169"
+    },
+    "f5": {
+      "bytes": 44608,
+      "durationMs": 928.417,
+      "path": "f5.wav",
+      "seed": 1481156143,
+      "sha256": "97b5a4e158e85e54654ab39fa787e63a6ac6740eb1c30c2514d4b65d121ab688"
+    },
+    "f6": {
+      "bytes": 43604,
+      "durationMs": 907.5,
+      "path": "f6.wav",
+      "seed": 755575008,
+      "sha256": "e818073120bb3a881703802b81b4862cf34aa0c1a87e11c5a1eabbbbdfd0082e"
+    },
+    "f7": {
+      "bytes": 49858,
+      "durationMs": 1037.792,
+      "path": "f7.wav",
+      "seed": 1540125249,
+      "sha256": "c59514d0af4be9331f80177f639de9c227589d0f08535973d4564fbc8f87d77a"
+    },
+    "f8": {
+      "bytes": 43170,
+      "durationMs": 898.458,
+      "path": "f8.wav",
+      "seed": 1351628156,
+      "sha256": "67f35c7fb3aab942fe5d76ca71055ffda7473bd60d6ce4cf4a2f79cfce5b9a6f"
+    },
+    "file_a": {
+      "bytes": 21574,
+      "durationMs": 448.542,
+      "path": "file_a.wav",
+      "seed": 704925941,
+      "sha256": "a2306d31a3af2484d9b4f8f5f5c6127323de056267211acd4bef93ea1192518d"
+    },
+    "file_b": {
+      "bytes": 20336,
+      "durationMs": 422.75,
+      "path": "file_b.wav",
+      "seed": 675475116,
+      "sha256": "d317e2b44e6e9fe8088b0507ea944e22ec21be28e1d0e70e920302052a23ce1f"
+    },
+    "file_c": {
+      "bytes": 19926,
+      "durationMs": 414.208,
+      "path": "file_c.wav",
+      "seed": 814339361,
+      "sha256": "a184f48accc68a25792a5ba9dac586cb2cfd5df72e04329d3122aca3c300a288"
+    },
+    "file_d": {
+      "bytes": 24170,
+      "durationMs": 502.625,
+      "path": "file_d.wav",
+      "seed": 751800862,
+      "sha256": "54d30ee7bd269fcc04c8c0a8e1eeaa95bbfdf1499fdfbf91b721dce198a148b8"
+    },
+    "file_e": {
+      "bytes": 18054,
+      "durationMs": 375.208,
+      "path": "file_e.wav",
+      "seed": 755890217,
+      "sha256": "5146868fd7aba452f95246f15f50d9cf743907fbf08404580b070bdacd5a5d97"
+    },
+    "file_f": {
+      "bytes": 26168,
+      "durationMs": 544.25,
+      "path": "file_f.wav",
+      "seed": 793462384,
+      "sha256": "78fb827c98698e52cf6b9c99a0f79a6b737b741587055417bda74916206e641e"
+    },
+    "file_g": {
+      "bytes": 15562,
+      "durationMs": 323.292,
+      "path": "file_g.wav",
+      "seed": 1502485713,
+      "sha256": "0fb07c5e79db4858915acecd9f8dd33de672266c2ac6a0c9c723100c671c893d"
+    },
+    "file_h": {
+      "bytes": 34944,
+      "durationMs": 727.083,
+      "path": "file_h.wav",
+      "seed": 634743674,
+      "sha256": "f686be2ffa1fcd2dea801f2f9d4d1dff8062bbcf270d555bcb98153ae0ba0bd0"
+    },
+    "from": {
+      "bytes": 20438,
+      "durationMs": 424.875,
+      "path": "from.wav",
+      "seed": 974204375,
+      "sha256": "459c2f629ebcf42f8d16fe65d981a7dde9165bede6377f31d6f021723d414409"
+    },
+    "g1": {
+      "bytes": 38788,
+      "durationMs": 807.167,
+      "path": "g1.wav",
+      "seed": 1744660886,
+      "sha256": "8256aa7e2243a61ce52792cff8de78d9f64b130ed4abf6318c68c19e520dbc85"
+    },
+    "g2": {
+      "bytes": 32178,
+      "durationMs": 669.458,
+      "path": "g2.wav",
+      "seed": 1706809295,
+      "sha256": "233faaa4b3260eb31f71952a4825149b5a9b309e71c207b0b7435d03e671c7ba"
+    },
+    "g3": {
+      "bytes": 31576,
+      "durationMs": 656.917,
+      "path": "g3.wav",
+      "seed": 1685700088,
+      "sha256": "cce552e7e0c1944a149ce48526c674c0f70608cbdee1561b7a8ab7caf25bf054"
+    },
+    "g4": {
+      "bytes": 41946,
+      "durationMs": 872.958,
+      "path": "g4.wav",
+      "seed": 1630972797,
+      "sha256": "64d56e1496ff31169c9f68f5b1e3543845b515da55f4f78fff1366290d55815d"
+    },
+    "g5": {
+      "bytes": 46366,
+      "durationMs": 965.042,
+      "path": "g5.wav",
+      "seed": 1626653002,
+      "sha256": "6843564a2e1e9308241e9baaf348c43ac05f6d9ea5ca3fbf16976312e188d2e4"
+    },
+    "g6": {
+      "bytes": 33170,
+      "durationMs": 690.125,
+      "path": "g6.wav",
+      "seed": 198302246,
+      "sha256": "c0460a935c3d67bb86a4a272a297ba794128da474bf15cb140d26e65da751738"
+    },
+    "g7": {
+      "bytes": 44020,
+      "durationMs": 916.167,
+      "path": "g7.wav",
+      "seed": 1668289828,
+      "sha256": "16d625e738cdc819ee7f5438a74dc26486818a0d6a05348aead27b4ee44ee6d0"
+    },
+    "g8": {
+      "bytes": 41496,
+      "durationMs": 863.583,
+      "path": "g8.wav",
+      "seed": 522936975,
+      "sha256": "ca04f0c7b36ca76f3720e22547afce39e3f91fdae012b6467a2e3354cb126eef"
+    },
+    "game_over": {
+      "bytes": 53186,
+      "durationMs": 1107.125,
+      "path": "game_over.wav",
+      "seed": 617676188,
+      "sha256": "7a0071401bd84510be1479300da33c6fa9a5cef081aae99c4b9c16358e5642ce"
+    },
+    "game_started": {
+      "bytes": 64378,
+      "durationMs": 1340.292,
+      "path": "game_started.wav",
+      "seed": 404499834,
+      "sha256": "e7db9501477885ba827d1897676b090204b804c22d6e8e2cbb08486b9e6a2c1c"
+    },
+    "h1": {
+      "bytes": 36712,
+      "durationMs": 763.917,
+      "path": "h1.wav",
+      "seed": 1067350464,
+      "sha256": "f48df4ce756f8928f608fe5e051e40ab7c500be7c213e07062d4c1abc09e09aa"
+    },
+    "h2": {
+      "bytes": 43042,
+      "durationMs": 895.792,
+      "path": "h2.wav",
+      "seed": 1037617049,
+      "sha256": "c62bdd35e12f21b3c53239f77610a56305ccd07b68f056b969fd84732edd4feb"
+    },
+    "h3": {
+      "bytes": 38494,
+      "durationMs": 801.042,
+      "path": "h3.wav",
+      "seed": 1008381358,
+      "sha256": "12721aa26aa3553f203ad9f3ae8eaea127aa39a5bfe72686486a49f70e447d64"
+    },
+    "h4": {
+      "bytes": 50208,
+      "durationMs": 1045.083,
+      "path": "h4.wav",
+      "seed": 961919787,
+      "sha256": "a4620e2d7ad4080d075209107473f222b5200749bbb3f5782ec94606a8bde147"
+    },
+    "h5": {
+      "bytes": 48572,
+      "durationMs": 1011.0,
+      "path": "h5.wav",
+      "seed": 949473564,
+      "sha256": "cf18075f2864cac06a43f6297cef7512a2511f57e877b4c22e2b7bf3bf84ea50"
+    },
+    "h6": {
+      "bytes": 38002,
+      "durationMs": 790.792,
+      "path": "h6.wav",
+      "seed": 1305894867,
+      "sha256": "46cae79473128f04b6c1f9ad5a50694944f7861b7a0fe199dad91f1b16ccc3d6"
+    },
+    "h7": {
+      "bytes": 42738,
+      "durationMs": 889.458,
+      "path": "h7.wav",
+      "seed": 991102322,
+      "sha256": "577940b59ea0ec929a5b2a28afbcba9a2be06d5830ac9b6ce7b8d90caf4d9188"
+    },
+    "h8": {
+      "bytes": 41030,
+      "durationMs": 853.875,
+      "path": "h8.wav",
+      "seed": 810500687,
+      "sha256": "64c056f4058702e51659ad9ec58e401ec90ea272b1661b12291c0f9fb19fddb1"
+    },
+    "help": {
+      "bytes": 269996,
+      "durationMs": 5624.0,
+      "path": "help.wav",
+      "seed": 597141614,
+      "sha256": "e4ca231b6ae6ad3161414b28f365cfa69f009962e687cf8c8019975140addbf8"
+    },
+    "illegal_move": {
+      "bytes": 59478,
+      "durationMs": 1238.208,
+      "path": "illegal_move.wav",
+      "seed": 130059482,
+      "sha256": "60b339076b24f42cf99c1d10e073ca2c6ffc37e5f7614638735f8e16b740109a"
+    },
+    "king": {
+      "bytes": 23522,
+      "durationMs": 489.125,
+      "path": "king.wav",
+      "seed": 1402161855,
+      "sha256": "40d3c7ea6b0a219dfe6a20af8b44a922576965f615e28d5fb338213962cd2572"
+    },
+    "knight": {
+      "bytes": 36236,
+      "durationMs": 754.0,
+      "path": "knight.wav",
+      "seed": 700061946,
+      "sha256": "48a1ce2a7fea1380f3f7683a6d0964e9b66b6f7706583232614a689ae7f94dcb"
+    },
+    "move_confirmed": {
+      "bytes": 62122,
+      "durationMs": 1293.292,
+      "path": "move_confirmed.wav",
+      "seed": 159364942,
+      "sha256": "1ed330bfbd17f6f755ff85d7a26f3687a5d79c89a9d78952aed448c3db1fcfc3"
+    },
+    "move_undone": {
+      "bytes": 65480,
+      "durationMs": 1363.25,
+      "path": "move_undone.wav",
+      "seed": 384085809,
+      "sha256": "9e6c103ee87641daa93e309d05626062d8deeb9bdd792258a3943f65d82337cc"
+    },
+    "no_move": {
+      "bytes": 88912,
+      "durationMs": 1851.417,
+      "path": "no_move.wav",
+      "seed": 1844550391,
+      "sha256": "12813b74c17622253f200760175174fa3d7565a74e16a5a95fa1d856c5674820"
+    },
+    "nothing_to_undo": {
+      "bytes": 113458,
+      "durationMs": 2362.792,
+      "path": "nothing_to_undo.wav",
+      "seed": 1647797381,
+      "sha256": "5209a04bd43eaa7c839032ec5f547ecc68873c8176fabea505dcfd2d25e2284d"
+    },
+    "or": {
+      "bytes": 40994,
+      "durationMs": 853.125,
+      "path": "or.wav",
+      "seed": 1351971552,
+      "sha256": "9dc45f07b7454dea64d6e90efd53d052538b2baee62d89c108770883981b5ce7"
+    },
+    "pawn": {
+      "bytes": 33638,
+      "durationMs": 699.875,
+      "path": "pawn.wav",
+      "seed": 674418876,
+      "sha256": "238b8cc80e870b89dd4dcd96f2258e4e827fd77eb9b301e139c821961cd490ef"
+    },
+    "please_repeat": {
+      "bytes": 62670,
+      "durationMs": 1304.708,
+      "path": "please_repeat.wav",
+      "seed": 44845712,
+      "sha256": "b8dae2da42fab559e8af7501a7cf3da64a401ce5c588911c9d6d6aee41a6c747"
+    },
+    "promotes_to": {
+      "bytes": 46558,
+      "durationMs": 969.042,
+      "path": "promotes_to.wav",
+      "seed": 1548292867,
+      "sha256": "e6ddf9cdda8b213dfbfd6a9df40b456f7380568e7d31075554de4a8d042b9407"
+    },
+    "queen": {
+      "bytes": 32734,
+      "durationMs": 681.042,
+      "path": "queen.wav",
+      "seed": 2033710053,
+      "sha256": "bcd1b160526f315b3750ffd00a148cf9dcb3fd11d77e7a0d317415529ad07d90"
+    },
+    "rank_1": {
+      "bytes": 28222,
+      "durationMs": 587.042,
+      "path": "rank_1.wav",
+      "seed": 2136871065,
+      "sha256": "76fc976bed9e9b4d9ca765d794e2d06c5aa75ec8e61f4f4e72869dcc85e4309a"
+    },
+    "rank_2": {
+      "bytes": 28366,
+      "durationMs": 590.042,
+      "path": "rank_2.wav",
+      "seed": 2098769600,
+      "sha256": "7cd0205c261a6ee0158d0ea64d2635b67fdb92bff2a6bd49d2cd2c7415be68ba"
+    },
+    "rank_3": {
+      "bytes": 23700,
+      "durationMs": 492.833,
+      "path": "rank_3.wav",
+      "seed": 2094712055,
+      "sha256": "75ddc921b730e61da6c5107e48c916710f805742d774e06f13748d57f1d25210"
+    },
+    "rank_4": {
+      "bytes": 33026,
+      "durationMs": 687.125,
+      "path": "rank_4.wav",
+      "seed": 2039861874,
+      "sha256": "b4648f31685afe49560a23e623a27e52d622d97399470464196e18fbde6e30a2"
+    },
+    "rank_5": {
+      "bytes": 32912,
+      "durationMs": 684.75,
+      "path": "rank_5.wav",
+      "seed": 2019014725,
+      "sha256": "e9eb1d44c38aa3948569bef461e337c7a040081da50c16fd7df6ee90fa273092"
+    },
+    "rank_6": {
+      "bytes": 24358,
+      "durationMs": 506.542,
+      "path": "rank_6.wav",
+      "seed": 2105328133,
+      "sha256": "8ac69dc7b5b80f8bb9575224e5e98662729147a72e84b639ecada0acb921bda8"
+    },
+    "rank_7": {
+      "bytes": 31654,
+      "durationMs": 658.542,
+      "path": "rank_7.wav",
+      "seed": 2077453355,
+      "sha256": "bd8621a5db3de87cd2872ac585108c25735dad56550e9a2a57af693401027f9c"
+    },
+    "rank_8": {
+      "bytes": 26108,
+      "durationMs": 543.0,
+      "path": "rank_8.wav",
+      "seed": 1888430870,
+      "sha256": "95f09b48fdd83f52629d7ad5e834ba03b9c8c72da9800e68457994fc6c7b2fa2"
+    },
+    "ready": {
+      "bytes": 22482,
+      "durationMs": 467.458,
+      "path": "ready.wav",
+      "seed": 526163891,
+      "sha256": "e26ebb937af1369870ad66ba60b7df06a71473a3782248d8a2e5afa7f9bd139b"
+    },
+    "rook": {
+      "bytes": 24880,
+      "durationMs": 517.417,
+      "path": "rook.wav",
+      "seed": 1236038221,
+      "sha256": "3b8f4714f6188176ab9397e67133c52759ab50419da6e7a69f58bb1533773433"
+    },
+    "say_ready": {
+      "bytes": 131682,
+      "durationMs": 2742.458,
+      "path": "say_ready.wav",
+      "seed": 906407473,
+      "sha256": "28c49997101fda6774eef9a4dac922e7da68a53cf4d09ea7e7cb711985ae7042"
+    },
+    "takes": {
+      "bytes": 28790,
+      "durationMs": 598.875,
+      "path": "takes.wav",
+      "seed": 411439757,
+      "sha256": "3e55ba2a15206278127856d1accd90d9837b160c70915275f8b3a455b9ee1d97"
+    },
+    "to": {
+      "bytes": 13936,
+      "durationMs": 289.417,
+      "path": "to.wav",
+      "seed": 857302738,
+      "sha256": "622fc624527969a743b5251631131c763aff6784454b123bb05bc816e9e2824e"
+    },
+    "which_piece": {
+      "bytes": 183880,
+      "durationMs": 3829.917,
+      "path": "which_piece.wav",
+      "seed": 1299653052,
+      "sha256": "b0f8fdbbe35f71e2b61910b0ac45621e5fc2fd251877d7f65611344d5e8d8e6e"
+    },
+    "which_promotion": {
+      "bytes": 177808,
+      "durationMs": 3703.417,
+      "path": "which_promotion.wav",
+      "seed": 442839352,
+      "sha256": "f82fb8fbd84f8b0cc0fe14a424dcc6b0c5ce1e047b10aaf7d7ea49d6d438155e"
+    },
+    "you_lose": {
+      "bytes": 41314,
+      "durationMs": 859.792,
+      "path": "you_lose.wav",
+      "seed": 1805029606,
+      "sha256": "406c6bcdb60d142a9254787abf7d3e50accfc6476384fd0b2195d16f166876db"
+    },
+    "you_win": {
+      "bytes": 38628,
+      "durationMs": 803.833,
+      "path": "you_win.wav",
+      "seed": 1401946448,
+      "sha256": "01269c678d4713e36c38194f2677166b4d839b31cd6dd1c45a805b0a095c33ce"
+    },
+    "your_turn": {
+      "bytes": 38060,
+      "durationMs": 792.0,
+      "path": "your_turn.wav",
+      "seed": 1371293443,
+      "sha256": "dee5d2931e84f70b9c919bdf3608d2df0facc903eec2ab068e206fa79ef96f5f"
+    }
+  },
+  "language": "it",
+  "sampleRate": 24000,
+  "version": 1,
+  "voice": "MarcoTrox"
+}
