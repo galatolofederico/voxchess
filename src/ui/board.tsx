@@ -17,6 +17,18 @@ export function boardRows(fen: string, side: Color) {
   return side === "w" ? rows : rows.reverse().map((row) => row.reverse());
 }
 
+/** The position after the first `ply` moves of a game. */
+export function fenAtPly(
+  initialFen: string,
+  moves: readonly ChessMove[],
+  ply: number,
+): string {
+  const board = new Chess(initialFen);
+  for (const move of moves.slice(0, ply))
+    board.move({ from: move.from, to: move.to, promotion: move.promotion });
+  return board.fen();
+}
+
 interface BoardProps {
   fen: string;
   side: Color;

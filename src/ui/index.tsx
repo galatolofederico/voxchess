@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -24,7 +25,7 @@ import type {
 } from "../session";
 import { createGameStore } from "../storage";
 import type { GameStore, StoredGame } from "../storage";
-import { Board } from "./board";
+import { Board, fenAtPly } from "./board";
 import { copy, modelStatus, modes, states, turnText } from "./i18n";
 import type { Copy } from "./i18n";
 import "./styles.css";
@@ -496,7 +497,25 @@ function Game({
   const [saveError, setSaveError] = useState("");
   const t = copy[settings.language];
   const language = settings.language;
-  const lastMove = snapshot.moves.at(-1);
+  const total = snapshot.moves.length;
+  // Browsing is tied to the move count it started from: a new move or an
+  // undo returns the board to the live position.
+  const [browse, setBrowse] = useState<{ ply: number; total: number }>();
+  const ply = browse?.total === total ? browse.ply : total;
+  const browsing = ply !== total;
+  const goTo = useCallback(
+    (next: number) =>
+      setBrowse({ ply: Math.max(0, Math.min(total, next)), total }),
+    [total],
+  );
+  const shownFen = useMemo(
+    () =>
+      browsing
+        ? fenAtPly(snapshot.position.initialFen, snapshot.moves, ply)
+        : snapshot.position.fen,
+    [browsing, ply, snapshot.position, snapshot.moves],
+  );
+  const lastMove = ply ? snapshot.moves[ply - 1] : undefined;
   const playReady = commandStates.has(snapshot.state);
   const microphone = snapshot.voice === "ready" && !snapshot.muted;
 
@@ -504,6 +523,24 @@ function Game({
     setSaved(false);
     setSaveError("");
   }, [snapshot.moves.length]);
+
+  useEffect(() => {
+    if (physical) return;
+    function keyDown(event: KeyboardEvent) {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const editing =
+        event.target instanceof Element &&
+        event.target.closest("input, select, textarea, [contenteditable]");
+      if (editing) return;
+      const step =
+        event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+      if (!step) return;
+      event.preventDefault();
+      goTo(ply + step);
+    }
+    window.addEventListener("keydown", keyDown);
+    return () => window.removeEventListener("keydown", keyDown);
+  }, [physical, goTo, ply]);
 
   if (snapshot.state === "initializing")
     return (
@@ -530,13 +567,18 @@ function Game({
             </button>
           </div>
           <Board
-            fen={snapshot.position.fen}
+            fen={shownFen}
             side={settings.color}
             language={language}
             lastMove={lastMove}
           />
-          <p className="vx-board-caption">
-            {turnText(language, snapshot.position.turn)}
+          <HistoryNav t={t} ply={ply} total={total} goTo={goTo} />
+          <p className="vx-board-caption" data-testid="board-caption">
+            {browsing
+              ? ply
+                ? `${t.historyViewing} ${moveLabel(ply - 1, snapshot.moves[ply - 1])}`
+                : t.historyFirst
+              : turnText(language, snapshot.position.turn)}
           </p>
         </section>
       )}
@@ -696,7 +738,14 @@ function Game({
             submit={(text) => void session.submitText(text)}
           />
         </section>
-        {!physical && <History language={language} moves={snapshot.moves} />}
+        {!physical && (
+          <History
+            language={language}
+            moves={snapshot.moves}
+            ply={ply}
+            goTo={goTo}
+          />
+        )}
         {!physical && (
           <Diagnostics
             language={language}
@@ -965,25 +1014,112 @@ function downloadPgn(pgn: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function moveNumber(index: number, move: ChessMove) {
+  return `${Math.floor(index / 2) + 1}${move.color === "w" ? "." : "…"}`;
+}
+
+function moveLabel(index: number, move: ChessMove) {
+  return `${moveNumber(index, move)} ${move.san}`;
+}
+
+function HistoryNav({
+  t,
+  ply,
+  total,
+  goTo,
+}: {
+  t: Copy;
+  ply: number;
+  total: number;
+  goTo(ply: number): void;
+}) {
+  const buttons = [
+    {
+      label: t.historyFirst,
+      icon: "M11 6 5 12l6 6M18 6l-6 6 6 6",
+      target: 0,
+      disabled: ply === 0,
+    },
+    {
+      label: t.historyPrevious,
+      icon: "M15 6l-6 6 6 6",
+      target: ply - 1,
+      disabled: ply === 0,
+    },
+    {
+      label: t.historyNext,
+      icon: "M9 6l6 6-6 6",
+      target: ply + 1,
+      disabled: ply === total,
+    },
+    {
+      label: t.historyLast,
+      icon: "M13 6l6 6-6 6M6 6l6 6-6 6",
+      target: total,
+      disabled: ply === total,
+    },
+  ];
+  return (
+    <div className="vx-history-nav" role="group" aria-label={t.historyNav}>
+      {buttons.map(({ label, icon, target, disabled }) => (
+        <button
+          key={label}
+          type="button"
+          aria-label={label}
+          title={label}
+          disabled={disabled}
+          onClick={() => goTo(target)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={icon} />
+          </svg>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function History({
   language,
   moves,
+  ply,
+  goTo,
 }: {
   language: Language;
   moves: readonly ChessMove[];
+  ply: number;
+  goTo(ply: number): void;
 }) {
   const t = copy[language];
+  const current = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    // Scroll only the move list, never the page.
+    const item = current.current;
+    const list = item?.parentElement;
+    if (!item || !list) return;
+    const top = item.offsetTop - list.offsetTop;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (top + item.offsetHeight > list.scrollTop + list.clientHeight)
+      list.scrollTop = top + item.offsetHeight - list.clientHeight;
+  }, [ply]);
   return (
     <section className="vx-history" aria-labelledby="vx-history-title">
       <h2 id="vx-history-title">{t.history}</h2>
       <ol data-testid="move-history">
         {moves.map((move, index) => (
-          <li key={index} data-color={move.color}>
-            <span>
-              {Math.floor(index / 2) + 1}
-              {move.color === "w" ? "." : "…"}
-            </span>
-            <strong>{move.san}</strong>
+          <li
+            key={index}
+            data-color={move.color}
+            ref={index === ply - 1 ? current : undefined}
+          >
+            <button
+              type="button"
+              aria-current={index === ply - 1 ? "step" : undefined}
+              onClick={() => goTo(index + 1)}
+            >
+              <span>{moveNumber(index, move)}</span>
+              <strong>{move.san}</strong>
+            </button>
           </li>
         ))}
       </ol>

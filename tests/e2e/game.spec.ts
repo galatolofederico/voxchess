@@ -42,6 +42,44 @@ test("plays, hides the digital board, repeats, and exports PGN", async ({
   expect(unrelatedRequests).toEqual([]);
 });
 
+test("browses earlier positions with the history arrows", async ({ page }) => {
+  await openApp(page);
+  await page.getByLabel("Input mode").selectOption("text");
+  await page.getByRole("button", { name: "Start game" }).click();
+  const status = page.getByTestId("session-status");
+  await expect(status).toHaveAttribute("data-state", "listening", {
+    timeout: 20_000,
+  });
+  const input = page.getByLabel("Text command");
+  await input.fill("e2e4");
+  await input.press("Enter");
+  const history = page.getByTestId("move-history").getByRole("listitem");
+  await expect(history).toHaveCount(2, { timeout: 15_000 });
+  await expect(status).toHaveAttribute("data-state", "listening", {
+    timeout: 15_000,
+  });
+
+  const caption = page.getByTestId("board-caption");
+  const e4 = page.getByRole("cell", { name: /^e4 · pawn · White$/ });
+  const e2 = page.getByRole("cell", { name: /^e2 · pawn · White$/ });
+  const next = page.getByRole("button", { name: "Next move" });
+  await expect(next).toBeDisabled();
+  await page.getByRole("button", { name: "Start position" }).click();
+  await expect(e2).toBeVisible();
+  await expect(caption).toHaveText("Start position");
+
+  await next.click();
+  await expect(e4).toBeVisible();
+  await expect(caption).toHaveText("Viewing move 1. e4");
+
+  await page.keyboard.press("ArrowLeft");
+  await expect(e2).toBeVisible();
+  await history.first().getByRole("button").click();
+  await expect(e4).toBeVisible();
+  await page.getByRole("button", { name: "Current position" }).click();
+  await expect(caption).toHaveText("White to move");
+});
+
 test("turns move confirmation on and off during play", async ({ page }) => {
   await openApp(page);
   await page.getByLabel("Input mode").selectOption("text");
