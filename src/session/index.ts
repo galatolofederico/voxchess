@@ -471,11 +471,7 @@ export class ChessSession {
           this.game.position().turn !== this.settings.color
         ) {
           await this.speak(["illegal_move"], signal);
-        } else if (
-          requireConfirmation ||
-          this.settings.confirmMoves ||
-          this.confirmation
-        ) {
+        } else if (this.settings.confirmMoves || this.confirmation) {
           this.confirmation = command;
           const move = this.game
             .legalMoves()

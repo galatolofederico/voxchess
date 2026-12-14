@@ -273,22 +273,14 @@ describe("voice-safe game session", () => {
     expect(session.getSnapshot().moves).toHaveLength(0);
   });
 
-  it("only executes a grammar-assisted move after independent confirmation", async () => {
+  it("plays a grammar-assisted move without asking when move confirmation is off", async () => {
     let sink!: VoiceCallbacks;
-    const transcribe = vi
-      .fn()
-      .mockResolvedValueOnce({
-        text: "e4",
-        inferenceMs: 1,
-        requiresConfirmation: true,
-      })
-      .mockResolvedValueOnce({
-        text: "confirm",
-        inferenceMs: 1,
-        requiresConfirmation: true,
-      })
-      .mockResolvedValueOnce({ text: "confirm", inferenceMs: 1 });
-    const { session, bestMove } = fixture({
+    const transcribe = vi.fn().mockResolvedValueOnce({
+      text: "e4",
+      inferenceMs: 1,
+      requiresConfirmation: true,
+    });
+    const { session } = fixture({
       voice: (callbacks) => {
         sink = callbacks;
         return {
@@ -309,24 +301,9 @@ describe("voice-safe game session", () => {
       },
     });
     await session.start();
-    const segment: AudioSegment = {
-      samples: new Float32Array(4000),
-      sampleRate: 16000,
-    };
-    sink.segment(segment);
-    await vi.waitFor(() =>
-      expect(session.getSnapshot().state).toBe("awaiting-confirmation"),
-    );
-    sink.segment(segment);
-    await vi.waitFor(() =>
-      expect(session.getSnapshot().state).toBe("awaiting-confirmation"),
-    );
-    expect(bestMove).not.toHaveBeenCalled();
-    sink.segment(segment);
-    await vi.waitFor(() =>
-      expect(session.getSnapshot().state).toBe("listening"),
-    );
-    expect(session.getSnapshot().moves).toHaveLength(2);
+    sink.segment({ samples: new Float32Array(4000), sampleRate: 16000 });
+    await vi.waitFor(() => expect(session.getSnapshot().moves).toHaveLength(2));
+    expect(session.getSnapshot().state).toBe("listening");
   });
 
   it("keeps typed play available after microphone denial", async () => {
