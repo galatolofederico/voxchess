@@ -101,8 +101,8 @@ button.vx-text-button:hover:not(:disabled) {
 .vx-header {
   background: #f9f6ec;
   border-bottom: 1px solid var(--vx-line);
-  min-height: 4.2rem;
-  padding: 0.7rem max(1.3rem, calc((100% - 72rem) / 2));
+  min-height: 4.25rem;
+  padding: 0.75rem max(1.3rem, calc((100% - 72rem) / 2));
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -112,27 +112,25 @@ button.vx-text-button:hover:not(:disabled) {
 .vx-brand {
   display: flex;
   align-items: center;
-  gap: 0.56rem;
+  gap: 0.7rem;
   font-family: var(--vx-display);
-  font-size: 1.55rem;
+  font-size: 1.75rem;
   font-weight: 750;
   letter-spacing: -0.05em;
   white-space: nowrap;
 }
 .vx-brand-mark {
-  display: inline-grid;
-  place-items: center;
-  border-radius: 0.55rem;
-  height: 2.1rem;
-  width: 2.1rem;
-  font:
-    1.6rem/1 "DejaVu Sans",
-    "Segoe UI Symbol",
-    serif;
-  background: var(--vx-green);
-  color: #f6e8cd;
+  display: block;
+  height: 2.6rem;
+  width: 2.6rem;
 }
-.vx-header-controls,
+.vx-header-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+  font-size: 0.79rem;
+}
 .vx-layout.vx-loading-page {
   width: min(42rem, calc(100% - 2.6rem));
   padding-block: clamp(2rem, 7vw, 5rem) 2rem;

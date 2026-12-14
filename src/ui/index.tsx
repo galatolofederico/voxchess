@@ -137,9 +137,11 @@ export function App({ createSession }: AppProps) {
     <div className="vx-app">
       <header className="vx-header">
         <div className="vx-brand">
-          <span className="vx-brand-mark" aria-hidden="true">
-            ♞
-          </span>{" "}
+          <img
+            className="vx-brand-mark"
+            src={assetUrl("icons/voxchess.svg")}
+            alt=""
+          />
           VoxChess
         </div>
         <div className="vx-header-controls">

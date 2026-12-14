@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#17362c"/>
-  <circle cx="256" cy="278" r="176" fill="#1f4b3b" opacity="0.55"/>
-  <text
-    x="256"
-    y="342"
-    text-anchor="middle"
-    font-family="DejaVu Sans, Noto Sans Symbols 2, serif"
-    font-size="300"
-    fill="#f6e8cd"
-  >♞</text>
+  <rect width="512" height="512" rx="116" fill="#17362c"/>
+  <g transform="translate(-40 6)">
+    <path fill="#f6e8cd" d="M150 404 C150 340 132 270 160 210 C176 176 200 150 222 132 L226 78 L258 116 C300 120 330 140 352 172 L398 246 C406 262 398 282 378 284 C360 286 344 278 330 270 C314 262 300 268 294 288 C288 324 300 366 324 404 Z"/>
+    <rect x="124" y="394" width="226" height="42" rx="15" fill="#f6e8cd"/>
+    <circle cx="290" cy="176" r="12" fill="#17362c"/>
+    <path d="M214 156 C192 186 176 226 174 286" fill="none" stroke="#17362c" stroke-width="10" stroke-linecap="round"/>
+    <g fill="none" stroke="#e0b062" stroke-width="22" stroke-linecap="round">
+      <path d="M428 222 A50 50 0 0 1 428 298"/>
+      <path d="M460 188 A98 98 0 0 1 460 332"/>
+    </g>
+  </g>
 </svg>
