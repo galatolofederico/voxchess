@@ -10,8 +10,8 @@ import { DEFAULT_POSITION } from "chess.js";
 import type { ChessMove, Color, Language } from "../contracts";
 import { assetUrl } from "../contracts/assets";
 import {
-  downloadOffline,
   getOfflineSnapshot,
+  offlineSettled,
   retryOffline,
   subscribeOffline,
 } from "../offline";
@@ -26,14 +26,7 @@ import type {
 import { createGameStore } from "../storage";
 import type { GameStore, StoredGame } from "../storage";
 import { Board } from "./board";
-import {
-  copy,
-  modelStatus,
-  modes,
-  offlineText,
-  states,
-  turnText,
-} from "./i18n";
+import { copy, modelStatus, modes, states, turnText } from "./i18n";
 import type { Copy } from "./i18n";
 import "./styles.css";
 
@@ -55,6 +48,7 @@ export function App({ createSession }: AppProps) {
   const [canSave, setCanSave] = useState(false);
   const active = useRef<ChessSession | undefined>(undefined);
   const store = useRef<GameStore | null>(null);
+  const offline = useSyncExternalStore(subscribeOffline, getOfflineSnapshot);
   const t = copy[settings.language];
 
   useEffect(() => () => active.current?.dispose(), []);
@@ -149,7 +143,6 @@ export function App({ createSession }: AppProps) {
           VoxChess
         </div>
         <div className="vx-header-controls">
-          <OfflinePanel language={settings.language} />
           {session && (
             <button className="vx-text-button" onClick={goToSetup}>
               {t.setupLink}
@@ -157,7 +150,9 @@ export function App({ createSession }: AppProps) {
           )}
         </div>
       </header>
-      {session ? (
+      {!offlineSettled(offline) ? (
+        <AssetLoader language={settings.language} />
+      ) : session ? (
         <Game
           session={session}
           settings={settings}
@@ -204,50 +199,47 @@ export function App({ createSession }: AppProps) {
   );
 }
 
-function OfflinePanel({ language }: { language: Language }) {
+function AssetLoader({ language }: { language: Language }) {
   const status = useSyncExternalStore(subscribeOffline, getOfflineSnapshot);
   const t = copy[language];
+  const failed = status.state === "error";
+  const percent = status.total
+    ? Math.min(100, Math.round((status.bytes / status.total) * 100))
+    : 0;
   const mb = (value: number) =>
     new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(
       value / 1e6,
     );
   return (
-    <div className="vx-offline">
-      <div
-        className="vx-offline-status"
-        role="status"
-        data-state={status.state}
-      >
-        <span className="vx-dot" aria-hidden="true" />
-        {offlineText[language][status.state]}
-      </div>
-      {(status.state === "error" ||
-        (status.available && status.state === "shell")) && (
-        <button
-          className="vx-text-button"
-          onClick={status.state === "error" ? retryOffline : downloadOffline}
-        >
-          {status.state === "error" ? t.retry : t.download}
-        </button>
-      )}
-      {status.state === "downloading" && (
-        <div className="vx-loading">
+    <main className="vx-layout vx-loading-page">
+      <section className="vx-loading-card" aria-busy={!failed}>
+        <h1>{t.assetsTitle}</h1>
+        <p className="vx-muted">{t.assetsDescription}</p>
+        <div className="vx-loading-meter">
           <progress
-            aria-label={t.downloadProgress}
-            max={status.total || 1}
-            value={status.bytes}
+            aria-label={t.assetsProgress}
+            max={100}
+            value={status.total ? percent : undefined}
           />
-          <span>
-            {mb(status.bytes)} / {mb(status.total)} MB
-          </span>
+          <span>{percent}%</span>
         </div>
-      )}
-      {status.error && (
-        <p className="vx-problem" role="alert">
-          {status.error}
-        </p>
-      )}
-    </div>
+        {status.total > 0 && (
+          <p className="vx-loading-hint">
+            {mb(status.bytes)} / {mb(status.total)} MB
+          </p>
+        )}
+        {failed && (
+          <>
+            <p className="vx-problem" role="alert">
+              {t.assetsFailed}
+            </p>
+            <button className="vx-primary" onClick={retryOffline}>
+              {t.retry}
+            </button>
+          </>
+        )}
+      </section>
+    </main>
   );
 }
 
@@ -1026,7 +1018,6 @@ function Diagnostics({
     [t.playbackMs, snapshot.playbackMs],
     [t.responseMs, snapshot.responseMs],
   ] as const;
-  const offline = useSyncExternalStore(subscribeOffline, getOfflineSnapshot);
   return (
     <details className="vx-diagnostics">
       <summary>{t.diagnostics}</summary>
@@ -1065,10 +1056,6 @@ function Diagnostics({
               value={snapshot.audioLevel}
             />
           </dd>
-        </div>
-        <div>
-          <dt>{offlineText[language].ready}</dt>
-          <dd>{offlineText[language][offline.state]}</dd>
         </div>
         {timing.map(([label, time]) => (
           <div key={label}>

@@ -1,5 +1,4 @@
 import type { Color, Language, Piece } from "../contracts";
-import type { OfflineSnapshot } from "../offline";
 import type { GameSettings, SessionSnapshot, SessionState } from "../session";
 
 const en = {
@@ -86,9 +85,12 @@ const en = {
   audioTool: "Audio playground",
   micTool: "Microphone diagnostics",
   notices: "Third-party notices",
-  download: "Download offline assets",
-  retry: "Retry offline download",
-  downloadProgress: "Offline assets downloaded",
+  assetsTitle: "Getting VoxChess ready",
+  assetsDescription:
+    "Downloading the chess engine, voices and speech models. This only happens the first time.",
+  assetsProgress: "Assets downloaded",
+  assetsFailed: "The download stopped before it finished.",
+  retry: "Try again",
   confirm: "Confirm",
   cancel: "Cancel",
   confirmCommand: "confirm",
@@ -184,9 +186,12 @@ const it: typeof en = {
   audioTool: "Prova audio",
   micTool: "Diagnostica microfono",
   notices: "Licenze di terze parti",
-  download: "Scarica per l’uso offline",
-  retry: "Riprova il download",
-  downloadProgress: "Risorse offline scaricate",
+  assetsTitle: "Preparazione di VoxChess",
+  assetsDescription:
+    "Download del motore scacchistico, delle voci e dei modelli vocali. Succede solo la prima volta.",
+  assetsProgress: "Risorse scaricate",
+  assetsFailed: "Il download si è interrotto prima di finire.",
+  retry: "Riprova",
   confirm: "Conferma",
   cancel: "Annulla",
   confirmCommand: "conferma",
@@ -240,30 +245,6 @@ export const modes: Record<
     "hands-free": "Vivavoce",
     "push-to-talk": "Premi per parlare",
     text: "Solo testo",
-  },
-};
-
-export const offlineText: Record<
-  Language,
-  Record<OfflineSnapshot["state"], string>
-> = {
-  en: {
-    checking: "Checking offline assets",
-    shell: "App shell cached",
-    downloading: "Downloading offline assets",
-    ready: "Offline ready",
-    development: "Offline download available in the production build",
-    unavailable: "Offline download unavailable in this browser",
-    error: "Offline download interrupted",
-  },
-  it: {
-    checking: "Controllo delle risorse offline",
-    shell: "Interfaccia disponibile offline",
-    downloading: "Download delle risorse offline",
-    ready: "Pronto per l’uso offline",
-    development: "Download offline disponibile nella build di produzione",
-    unavailable: "Download offline non disponibile in questo browser",
-    error: "Download offline interrotto",
   },
 };
 

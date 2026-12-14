@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Download } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { openApp } from "./app";
 
 test("plays, hides the digital board, repeats, and exports PGN", async ({
   page,
@@ -15,7 +16,7 @@ test("plays, hides the digital board, repeats, and exports PGN", async ({
       unrelatedRequests.push(url.href);
     }
   });
-  await page.goto("./");
+  await openApp(page);
   await page.getByLabel("Input mode").selectOption("text");
   await page.getByRole("button", { name: "Start game" }).click();
   const status = page.getByTestId("session-status");
@@ -42,7 +43,7 @@ test("plays, hides the digital board, repeats, and exports PGN", async ({
 });
 
 test("turns move confirmation on and off during play", async ({ page }) => {
-  await page.goto("./");
+  await openApp(page);
   await page.getByLabel("Input mode").selectOption("text");
   await page.getByRole("button", { name: "Start game" }).click();
   const status = page.getByTestId("session-status");
@@ -78,19 +79,11 @@ test("downloads verified assets and completes a game after offline reload", asyn
   page,
   context,
 }) => {
-  test.setTimeout(120_000);
-  await page.goto("./");
-  await page.getByRole("button", { name: "Download offline assets" }).click();
-  await expect(
-    page.getByText("Offline ready", { exact: true }).first(),
-  ).toBeVisible({
-    timeout: 90_000,
-  });
+  test.setTimeout(240_000);
+  await openApp(page);
   await context.setOffline(true);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(
-    page.getByText("Offline ready", { exact: true }).first(),
-  ).toBeVisible();
+  await expect(page.locator(".vx-setup")).toBeVisible();
   await page.getByLabel("Input mode").selectOption("text");
   await page.getByRole("button", { name: "Start game" }).click();
   const status = page.getByTestId("session-status");
@@ -118,7 +111,7 @@ test("downloads verified assets and completes a game after offline reload", asyn
 });
 
 test("saves a PGN archive in the browser", async ({ page }) => {
-  await page.goto("./");
+  await openApp(page);
   await page.getByLabel("Input mode").selectOption("text");
   await page.getByRole("button", { name: "Start game" }).click();
   const status = page.getByTestId("session-status");

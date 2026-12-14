@@ -41,6 +41,21 @@ export function getOfflineSnapshot(): OfflineSnapshot {
   return snapshot;
 }
 
+/**
+ * Whether the app can be used. Assets download on first launch, and the app
+ * stays behind a loading screen until they are cached. When the browser has
+ * no service worker, the build has no runtime assets, or the dev server is
+ * running, there is nothing to wait for.
+ */
+export function offlineSettled(status: OfflineSnapshot): boolean {
+  return (
+    status.state === "ready" ||
+    status.state === "development" ||
+    status.state === "unavailable" ||
+    (status.state === "shell" && !status.available)
+  );
+}
+
 export function subscribeOffline(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -111,6 +126,12 @@ async function send(command: "status" | "download"): Promise<void> {
         available: data.available ?? snapshot.available,
         error: data.error,
       });
+      if (
+        command === "status" &&
+        snapshot.state === "shell" &&
+        snapshot.available
+      )
+        downloadOffline();
     };
     active.postMessage(command, [channel.port2]);
   } catch (error) {
@@ -204,7 +225,7 @@ function startOffline(): void {
   void send("status");
 }
 
-/** Retry service-worker registration after a failed or blocked install. */
+/** Retry registration and the asset download after a failure. */
 export function retryOffline(): void {
   if (snapshot.state === "downloading") return;
   registration = undefined;

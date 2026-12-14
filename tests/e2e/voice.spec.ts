@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import { openApp } from "./app";
 
 declare global {
   interface Window {
@@ -80,9 +81,9 @@ async function playVoiceMove(
 test("recognizes English commands through the hands-free pipeline", async ({
   page,
 }) => {
-  test.setTimeout(100_000);
+  test.setTimeout(240_000);
   await emulateInput(page);
-  await page.goto("./");
+  await openApp(page);
   await page.getByRole("button", { name: "Start game" }).click();
   const status = page.getByTestId("session-status");
   // Starting the game now waits for the voice model so the loading progress
@@ -105,15 +106,9 @@ test("plays Italian push-to-talk turns after an offline reload", async ({
   page,
   context,
 }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   await emulateInput(page);
-  await page.goto("./");
-  await page.getByRole("button", { name: "Download offline assets" }).click();
-  await expect(
-    page.getByText("Offline ready", { exact: true }).first(),
-  ).toBeVisible({
-    timeout: 60_000,
-  });
+  await openApp(page);
   await context.setOffline(true);
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByLabel("Language").selectOption("it");

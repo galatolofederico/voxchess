@@ -133,41 +133,6 @@ button.vx-text-button:hover:not(:disabled) {
   color: #f6e8cd;
 }
 .vx-header-controls,
-.vx-offline,
-.vx-loading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.65rem;
-  font-size: 0.79rem;
-}
-.vx-offline-status {
-  display: flex;
-  gap: 0.42rem;
-  align-items: center;
-  color: var(--vx-muted);
-}
-.vx-offline-status[data-state="ready"] {
-  color: var(--vx-green);
-  font-weight: 700;
-}
-.vx-dot {
-  width: 0.43rem;
-  height: 0.43rem;
-  border-radius: 50%;
-  background: #a76b44;
-}
-.vx-offline-status[data-state="ready"] .vx-dot {
-  background: #28714e;
-}
-.vx-loading progress {
-  width: min(7rem, 28vw);
-  height: 0.7rem;
-}
-.vx-offline .vx-problem {
-  width: 100%;
-  font-size: 0.73rem;
-}
 .vx-layout.vx-loading-page {
   width: min(42rem, calc(100% - 2.6rem));
   padding-block: clamp(2rem, 7vw, 5rem) 2rem;
@@ -792,4 +757,7 @@ meter {
   .vx-game-physical .vx-status p {
     font-size: 1.9rem;
   }
+}
+.vx-loading-card button.vx-primary {
+  justify-self: start;
 }
