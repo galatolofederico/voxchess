@@ -169,8 +169,8 @@ flowchart LR
   runs in its own worker. Every move it returns is checked against the legal moves
   before it is applied.
 - **Speaking.** Announcements are stitched together from short clips generated ahead of
-  time with a ZONOS speech model and checked with Whisper, so they sound natural and
-  need no speech synthesis at runtime.
+  time with [ElevenLabs](https://elevenlabs.io) and checked with Whisper, so they sound
+  natural and need no speech synthesis at runtime.
 - **Static and offline.** The site is plain static files. A service worker caches each
   asset after checking its size and SHA-256 digest. No cross-origin isolation headers
   are needed, so it runs on any HTTPS host, GitHub Pages included.
@@ -247,6 +247,6 @@ versions and sources.
   [vosk-browser](https://github.com/lichess-org/vosk-browser) worker (Apache-2.0)
 - Voice activity detection: [Silero VAD](https://github.com/snakers4/silero-vad) (MIT) via
   [vad-web](https://github.com/ricky0123/vad) (ISC)
-- Voices: generated with a ZONOS speech model (see [speech assets](docs/speech-audio.md))
+- Voices: generated with [ElevenLabs](https://elevenlabs.io), voices George and MarcoTrox (see [speech assets](docs/speech-audio.md))
 - Rules: [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause)
 - Pieces: Colin M.L. Burnett (CC BY-SA 3.0)

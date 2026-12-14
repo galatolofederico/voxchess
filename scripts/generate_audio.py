@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build the VoxChess speech assets with a ZONOS (tts-4) speech server.
+"""Build the VoxChess speech assets with the ElevenLabs text-to-speech API.
 
-The model often keeps talking after short inputs: "Rook" comes out as
-"Rook, manes". Every take is therefore checked with a Whisper server
-(whisper.cpp, OpenAI-style /v1/audio/transcriptions) before it is kept:
+Speech models can mispronounce or add speech after short inputs, so every take
+is checked with a Whisper server (whisper.cpp, OpenAI-style
+/v1/audio/transcriptions) before it is kept:
 
 1. The transcript must say the expected letters, numbers or words. When the
    expected words are followed by extra speech, the take is cut at a pause
@@ -23,6 +23,7 @@ import difflib
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 import tempfile
@@ -106,11 +107,16 @@ def atomic_write(path, data):
             temporary.unlink(missing_ok=True)
 
 
-VOICES = {"en": ("en_us", "mark-en"), "it": ("it", "Lorenzo_it_M_1")}
+MODEL = "eleven_multilingual_v2"
+# language: (ElevenLabs language code, voice ID, voice name)
+VOICES = {
+    "en": ("en", "JBFqnCBsd6RMkjVDRZzb", "George"),
+    "it": ("it", "W71zT1VwIFFx3mMGH2uZ", "MarcoTrox"),
+}
 VOWELS = {"en": "aeiouy", "it": "aeiou"}
 # Squares try the natural form first, then "B, sei" with a short pause, which
 # the model pronounces more reliably.
-FALLBACK_AFTER = 10
+FALLBACK_AFTER = 3
 OUTLIER_Z = 3.5
 RATIO_RANGE = (0.6, 1.6)
 # Bursts of speech separated by at least this much near-silence count apart.
@@ -213,31 +219,33 @@ def to_wav(samples):
     return wav_file(pcm16)
 
 
-def synthesize(server, language, text, seed):
-    locale, voice = VOICES[language]
-    body = json.dumps({
-        "model": "tts4", "input": text, "voice": voice, "language": locale,
-        "response_format": "wav", "sample_rate": SAMPLE_RATE, "seed": seed,
-    }).encode()
-    request = urllib.request.Request(
-        f"{server}/v1/audio/speech", data=body,
-        headers={"content-type": "application/json"},
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=300) as response:
-            data = response.read()
-    except urllib.error.HTTPError as error:
-        raise RuntimeError(f"{error.code}: {error.read().decode(errors='replace')}") from error
-    with wave.open(io.BytesIO(data), "rb") as file:
-        if file.getnchannels() != 1 or file.getsampwidth() != 2:
-            raise ValueError("Expected mono 16-bit audio")
-        if file.getframerate() != SAMPLE_RATE:
-            raise ValueError(f"Unexpected sample rate {file.getframerate()}")
-        frames = file.readframes(file.getnframes())
-    samples = np.frombuffer(frames, "<i2").astype(np.float64) / 32768
-    if not samples.size or not np.abs(samples).max():
-        raise ValueError("Silent audio")
-    return samples
+class ElevenLabs:
+    """Text-to-speech client that stops before spending more than a budget."""
+
+    def __init__(self, key, budget):
+        self.key, self.budget, self.used = key, budget, 0
+
+    def __call__(self, language, text, seed):
+        if self.used + len(text) > self.budget:
+            raise SystemExit(f"Character budget of {self.budget} reached; rerun with a larger --budget")
+        code, voice, _ = VOICES[language]
+        body = json.dumps({
+            "text": text, "model_id": MODEL, "language_code": code, "seed": seed,
+        }).encode()
+        request = urllib.request.Request(
+            f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=pcm_{SAMPLE_RATE}",
+            data=body, headers={"xi-api-key": self.key, "content-type": "application/json"},
+        )
+        self.used += len(text)
+        try:
+            with urllib.request.urlopen(request, timeout=300) as response:
+                data = response.read()
+        except urllib.error.HTTPError as error:
+            raise RuntimeError(f"{error.code}: {error.read().decode(errors='replace')}") from error
+        samples = np.frombuffer(data, "<i2").astype(np.float64) / 32768
+        if not samples.size or not np.abs(samples).max():
+            raise ValueError("Silent audio")
+        return samples
 
 
 class Whisper:
@@ -347,7 +355,7 @@ class Take:
         self.seed = seed_for(language, token, attempt)
         self.group = group
         self.cut = False
-        raw = synthesize(builder.server, language, spoken, self.seed)
+        raw = builder.tts(language, spoken, self.seed)
         audio, self.heard, self.reasons = raw, None, []
         if builder.asr:
             ok = lambda heard: transcript_ok(language, group, token, text, heard)
@@ -419,20 +427,21 @@ def score(take, stats):
 
 
 class Builder:
-    def __init__(self, language, entries, server, asr):
-        self.language, self.server, self.asr = language, server, asr
+    def __init__(self, language, entries, tts, asr):
+        self.language, self.tts, self.asr = language, tts, asr
         ranks = dict(zip(RANKS, entries["ranks"]))
         # Capital letters: the model reads "C" as the letter but "ci" as "si".
         # A capital first letter makes short words like "Da" far more reliable.
         # Each item is (group, expected text, spoken forms to try in order).
-        self.items = {t: ("phrase", text, (text[:1].upper() + text[1:],))
-                      for t, text in entries["phrases"].items()}
-        self.items.update({f"file_{f}": ("file", f.upper(), (f"{f.upper()}.",)) for f in FILES})
-        self.items.update({f"rank_{r}": ("rank", w, (f"{w.capitalize()}.",))
-                           for r, w in ranks.items()})
+        # Italian squares spell the letter names ("gi uno"); the model reads a
+        # bare "G" with an English or German sound. English uses the letter.
+        letters = dict(zip(FILES, entries["files"] if language == "it" else FILES.upper()))
+        self.items = {t: ("phrase", text, (text,)) for t, text in entries["phrases"].items()}
+        self.items.update({f"file_{f}": ("file", name, (name,)) for f, name in letters.items()})
+        self.items.update({f"rank_{r}": ("rank", word, (word,)) for r, word in ranks.items()})
         self.items.update({
-            f"{f}{r}": ("square", f"{f.upper()} {ranks[r]}",
-                        (f"{f.upper()} {ranks[r]}", f"{f.upper()}, {ranks[r]}"))
+            f"{f}{r}": ("square", f"{letters[f]} {ranks[r]}",
+                        (f"{letters[f]} {ranks[r]}", f"{letters[f]}, {ranks[r]}"))
             for f in FILES for r in RANKS
         })
         self.attempts = {token: 0 for token in self.items}
@@ -491,7 +500,7 @@ class Builder:
 
 
 def build_language(language, entries, args, asr, report):
-    builder = Builder(language, entries, args.server, asr)
+    builder = Builder(language, entries, args.tts, asr)
     builder.first_pass(args.max_attempts)
     builder.length_passes(args.length_rounds, args.max_attempts * 2)
     chosen = builder.chosen()
@@ -521,7 +530,7 @@ def build_language(language, entries, args, asr, report):
             "takes": len(builder.candidates[token]), "seed": take.seed, "flags": flags,
         })
     manifest = {
-        "version": 1, "language": language, "voice": VOICES[language][1],
+        "version": 1, "language": language, "voice": VOICES[language][2],
         "sampleRate": SAMPLE_RATE, "clips": clips,
     }
     atomic_write(
@@ -532,7 +541,7 @@ def build_language(language, entries, args, asr, report):
         print(f"{language}: {group:7} median {median:.0f} ms per syllable+1 (MAD {mad:.0f})")
     total = sum(len(c) for c in builder.candidates.values())
     cut = sum(take.cut for take in chosen.values())
-    print(f"Generated {len(clips)} {language} clips with {VOICES[language][1]} "
+    print(f"Generated {len(clips)} {language} clips with {VOICES[language][2]} "
           f"from {total} takes ({cut} cut after the expected words)")
     if review:
         print(f"{language}: {len(review)} clips need review:")
@@ -547,7 +556,7 @@ def verify(output):
         if (
             manifest["version"] != 1
             or manifest["language"] != language
-            or manifest["voice"] != VOICES[language][1]
+            or manifest["voice"] != VOICES[language][2]
             or manifest["sampleRate"] != SAMPLE_RATE
             or set(manifest["clips"]) != set(token_names(entries))
         ):
@@ -575,13 +584,14 @@ def verify(output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--server", default="http://localhost:5030", help="ZONOS server.")
     parser.add_argument("--asr-server", default="http://localhost:5010",
                         help="whisper.cpp server for the transcript check.")
     parser.add_argument("--no-asr", action="store_true", help="Skip the transcript check.")
     parser.add_argument("--output", type=Path, default=ROOT / "public/audio")
     parser.add_argument("--language", choices=sorted(VOICES), action="append")
-    parser.add_argument("--max-attempts", type=int, default=20,
+    parser.add_argument("--budget", type=int, default=6000,
+                        help="Most characters to send to ElevenLabs in this run.")
+    parser.add_argument("--max-attempts", type=int, default=6,
                         help="Takes per clip in the first pass.")
     parser.add_argument("--length-rounds", type=int, default=3)
     parser.add_argument("--report", type=Path, help="Write per-clip details as JSON.")
@@ -591,7 +601,10 @@ def main():
     if args.verify:
         verify(args.output)
         return
-    args.server = args.server.rstrip("/")
+    key = os.environ.get("ELEVENLABS_API_KEY")
+    if not key:
+        raise SystemExit("Set ELEVENLABS_API_KEY")
+    args.tts = ElevenLabs(key, args.budget)
     asr = None if args.no_asr else Whisper(args.asr_server.rstrip("/"))
     report = []
     for language, entries in vocabulary().items():
@@ -599,6 +612,7 @@ def main():
             build_language(language, entries, args, asr, report)
     if not args.language:
         verify(args.output)
+    print(f"Sent {args.tts.used} characters to ElevenLabs")
     if args.report:
         args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n",
                                encoding="utf-8")
