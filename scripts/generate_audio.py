@@ -346,6 +346,19 @@ def shorten_pauses(samples, longest_ms):
     return np.concatenate(pieces)
 
 
+class Kept:
+    """A clip already in the output, kept as is when only some tokens are rebuilt."""
+
+    def __init__(self, language, group, text, path, seed):
+        with wave.open(str(path), "rb") as file:
+            self.samples = np.frombuffer(file.readframes(file.getnframes()), "<i2")
+        self.group, self.spoken, self.seed = group, text, seed
+        self.heard, self.cut, self.reasons, self.passed = None, False, [], True
+        self.duration_ms = len(self.samples) * 1000 / SAMPLE_RATE
+        self.rate = self.duration_ms / length_units(language, text)
+        self.bursts = bursts(self.samples.astype(np.float64) / 32768)
+
+
 class Take:
     def __init__(self, builder, token, attempt):
         language = builder.language
@@ -444,7 +457,12 @@ class Builder:
                         (f"{letters[f]} {ranks[r]}", f"{letters[f]}, {ranks[r]}"))
             for f in FILES for r in RANKS
         })
+        if language == "en":
+            # "A one" is read with the article "a"; "A1" gets the letter name.
+            for r in RANKS:
+                self.items[f"a{r}"] = ("square", f"A {ranks[r]}", (f"A{r}",))
         self.attempts = {token: 0 for token in self.items}
+        self.rebuild = None
         self.candidates = {token: [] for token in self.items}
 
     def take(self, token):
@@ -461,8 +479,21 @@ class Builder:
             return take
         raise RuntimeError(f"No audio for {self.language}/{token}")
 
+    def keep_existing(self, directory, rebuild):
+        """Load every clip except those in rebuild from a previous run."""
+        manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+        for token, (group, text, _) in self.items.items():
+            if token not in rebuild:
+                clip = manifest["clips"][token]
+                self.candidates[token] = [
+                    Kept(self.language, group, text, directory / clip["path"], clip.get("seed"))
+                ]
+        self.rebuild = rebuild
+
     def first_pass(self, max_attempts):
         for index, token in enumerate(self.items, 1):
+            if self.rebuild is not None and token not in self.rebuild:
+                continue
             while len(self.candidates[token]) < max_attempts:
                 take = self.take(token)
                 if take.passed:
@@ -480,7 +511,8 @@ class Builder:
         for round_number in range(1, rounds + 1):
             chosen = self.chosen()
             stats = group_stats(chosen)
-            flagged = {t: p for t, take in chosen.items() if (p := length_problems(take, stats))}
+            flagged = {t: p for t, take in chosen.items() if (p := length_problems(take, stats))
+                       and (self.rebuild is None or t in self.rebuild)}
             if not flagged:
                 return
             print(f"{self.language}: length round {round_number}: {len(flagged)} outliers", flush=True)
@@ -501,6 +533,8 @@ class Builder:
 
 def build_language(language, entries, args, asr, report):
     builder = Builder(language, entries, args.tts, asr)
+    if args.tokens:
+        builder.keep_existing(args.output / language, set(args.tokens))
     builder.first_pass(args.max_attempts)
     builder.length_passes(args.length_rounds, args.max_attempts * 2)
     chosen = builder.chosen()
@@ -515,7 +549,8 @@ def build_language(language, entries, args, asr, report):
         if flags:
             review.append((token, text, flags))
         data = wav_file(take.samples)
-        atomic_write(directory / f"{token}.wav", data)
+        if builder.rebuild is None or token in builder.rebuild:
+            atomic_write(directory / f"{token}.wav", data)
         clips[token] = {
             "path": f"{token}.wav",
             "durationMs": round(take.duration_ms, 3),
@@ -589,6 +624,8 @@ def main():
     parser.add_argument("--no-asr", action="store_true", help="Skip the transcript check.")
     parser.add_argument("--output", type=Path, default=ROOT / "public/audio")
     parser.add_argument("--language", choices=sorted(VOICES), action="append")
+    parser.add_argument("--tokens", nargs="+", metavar="TOKEN",
+                        help="Regenerate only these clips, such as a1 file_a, and keep the rest.")
     parser.add_argument("--budget", type=int, default=6000,
                         help="Most characters to send to ElevenLabs in this run.")
     parser.add_argument("--max-attempts", type=int, default=6,
