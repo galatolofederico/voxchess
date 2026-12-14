@@ -216,9 +216,9 @@ button.vx-text-button:hover:not(:disabled) {
   gap: clamp(1.4rem, 4vw, 4rem);
 }
 .vx-setup {
-  padding-block: clamp(2rem, 6vw, 5rem) 2rem;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
-  align-items: center;
+  width: min(36rem, calc(100% - 2.6rem));
+  padding-block: clamp(1.5rem, 4vw, 3rem) 2rem;
+  grid-template-columns: minmax(0, 1fr);
 }
 .vx-setup-card {
   background: var(--vx-cream);
@@ -364,13 +364,6 @@ meter {
 .vx-start span {
   font-size: 1.15rem;
 }
-.vx-preview {
-  width: 100%;
-  padding: clamp(0.55rem, 1.4vw, 1.25rem);
-  background: var(--vx-deep);
-  border-radius: 0.75rem;
-  box-shadow: 0 1.6rem 3.7rem #282b2a30;
-}
 .vx-board {
   width: 100%;
   border-collapse: separate;
@@ -440,9 +433,6 @@ meter {
   color: inherit;
   font-size: 0.82rem;
   font-weight: 650;
-}
-.vx-preview .vx-board-caption {
-  color: #f0e9d8;
 }
 .vx-footer {
   display: flex;
@@ -715,10 +705,6 @@ meter {
   .vx-layout {
     grid-template-columns: minmax(0, 1fr);
     max-width: 36rem;
-  }
-  .vx-preview {
-    max-width: 32rem;
-    justify-self: center;
   }
   .vx-setup {
     padding-top: 1.45rem;

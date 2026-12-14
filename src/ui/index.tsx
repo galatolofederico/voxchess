@@ -6,7 +6,6 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { FormEvent } from "react";
-import { DEFAULT_POSITION } from "chess.js";
 import type { ChessMove, Color, Language } from "../contracts";
 import { assetUrl } from "../contracts/assets";
 import {
@@ -182,14 +181,6 @@ export function App({ createSession }: AppProps) {
               remove={removeSavedGame}
             />
           </section>
-          <div className="vx-preview">
-            <Board
-              fen={DEFAULT_POSITION}
-              side={settings.color}
-              language={settings.language}
-            />
-            <p className="vx-board-caption">{t.newBoard}</p>
-          </div>
         </main>
       )}
       <footer className="vx-footer">
