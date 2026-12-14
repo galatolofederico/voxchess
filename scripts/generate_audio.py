@@ -440,7 +440,7 @@ def score(take, stats):
 
 
 class Builder:
-    def __init__(self, language, entries, tts, asr):
+    def __init__(self, language, entries, tts, asr, seed_offset=0):
         self.language, self.tts, self.asr = language, tts, asr
         ranks = dict(zip(RANKS, entries["ranks"]))
         # Capital letters: the model reads "C" as the letter but "ci" as "si".
@@ -461,7 +461,7 @@ class Builder:
             # "A one" is read with the article "a"; "A1" gets the letter name.
             for r in RANKS:
                 self.items[f"a{r}"] = ("square", f"A {ranks[r]}", (f"A{r}",))
-        self.attempts = {token: 0 for token in self.items}
+        self.attempts = {token: seed_offset for token in self.items}
         self.rebuild = None
         self.candidates = {token: [] for token in self.items}
 
@@ -532,7 +532,7 @@ class Builder:
 
 
 def build_language(language, entries, args, asr, report):
-    builder = Builder(language, entries, args.tts, asr)
+    builder = Builder(language, entries, args.tts, asr, args.seed_offset)
     if args.tokens:
         builder.keep_existing(args.output / language, set(args.tokens))
     builder.first_pass(args.max_attempts)
@@ -626,6 +626,8 @@ def main():
     parser.add_argument("--language", choices=sorted(VOICES), action="append")
     parser.add_argument("--tokens", nargs="+", metavar="TOKEN",
                         help="Regenerate only these clips, such as a1 file_a, and keep the rest.")
+    parser.add_argument("--seed-offset", type=int, default=0,
+                        help="Start seeds elsewhere to get different takes of the same clips.")
     parser.add_argument("--budget", type=int, default=6000,
                         help="Most characters to send to ElevenLabs in this run.")
     parser.add_argument("--max-attempts", type=int, default=6,

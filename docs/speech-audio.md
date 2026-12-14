@@ -15,7 +15,7 @@ npm run assets:verify
 
 Pass `--language en` or `--language it` to rebuild one locale. Listen to the result at `?audio=1` before committing. Commit the WAVs together with each locale's `manifest.json`.
 
-The vocabulary lives in `src/speech/output/vocabulary.json`. Italian squares spell the letter names from the vocabulary, as in "gi uno" or "effe tre", because the model reads a bare "G" with a foreign sound. English squares use the capital letter, as in "G one", except the a-squares, which are sent as "A1" because "A one" is read with the article "a". Pass `--tokens` with clip names, such as `a1 file_a`, to regenerate only those clips and keep the rest.
+The vocabulary lives in `src/speech/output/vocabulary.json`. Italian squares spell the letter names from the vocabulary, as in "gi uno" or "effe tre", because the model reads a bare "G" with a foreign sound. English squares use the capital letter, as in "G one", except the a-squares, which are sent as "A1" because "A one" is read with the article "a". Pass `--tokens` with clip names, such as `a1 file_a`, to regenerate only those clips and keep the rest. Add `--seed-offset 100` (or any new number) to get different takes than the last run.
 
 ## Take selection
 
