@@ -15,7 +15,7 @@ const en = {
   volume: "Voice volume",
   spacing: "Pause between words",
   autoGain: "Automatic microphone gain",
-  confirmMoves: "Confirm each player move",
+  confirmMoves: "Confirm my moves",
   start: "Start game",
   loadingTitle: "Preparing the board",
   loadingDescription:
@@ -114,7 +114,7 @@ const it: typeof en = {
   volume: "Volume della voce",
   spacing: "Pausa tra le parole",
   autoGain: "Guadagno automatico del microfono",
-  confirmMoves: "Conferma ogni mossa del giocatore",
+  confirmMoves: "Conferma le mie mosse",
   start: "Inizia partita",
   loadingTitle: "Preparazione della scacchiera",
   loadingDescription:

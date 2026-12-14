@@ -53,7 +53,7 @@ test("turns move confirmation on and off during play", async ({ page }) => {
     timeout: 20_000,
   });
 
-  const confirmation = page.getByLabel("Confirm each player move");
+  const confirmation = page.getByLabel("Confirm my moves");
   await confirmation.check();
   await input.fill("e2e4");
   await input.press("Enter");
