@@ -1,9 +1,11 @@
 export type Language = "en" | "it";
 export type Color = "w" | "b";
 
-/** Stockfish's estimated Elo range for UCI_LimitStrength + UCI_Elo. */
-export const ENGINE_ELO_MIN = 1320;
+/** Pickable estimated Elo range for the engine strength setting. */
+export const ENGINE_ELO_MIN = 400;
 export const ENGINE_ELO_MAX = 3190;
+/** Lowest estimated Elo supported natively by Stockfish's UCI_Elo option. */
+export const STOCKFISH_ELO_MIN = 1320;
 
 /** Reports loading progress as a fraction from 0 to 1. */
 export type ProgressCallback = (fraction: number) => void;
@@ -69,7 +71,10 @@ export type Resolution =
 export interface SearchOptions {
   moveTimeMs?: number;
   depth?: number;
-  /** Estimated Elo for Stockfish's strength limit; omit for full strength. */
+  /**
+   * Estimated Elo for the engine strength; omit for full strength. Values
+   * below STOCKFISH_ELO_MIN mix in random legal moves.
+   */
   elo?: number;
 }
 

@@ -1,5 +1,9 @@
 import { ChessGame } from "../chess";
-import { ENGINE_ELO_MAX, ENGINE_ELO_MIN } from "../contracts";
+import {
+  ENGINE_ELO_MAX,
+  ENGINE_ELO_MIN,
+  STOCKFISH_ELO_MIN,
+} from "../contracts";
 import type {
   ChessEngine,
   Position,
@@ -31,6 +35,17 @@ interface Connection {
 interface EngineProgress {
   voxChessEngineProgress: number;
   total: number;
+}
+
+/**
+ * Chance of playing a uniformly random legal move below Stockfish's native
+ * Elo floor. The target expected score against the floor engine is mapped to
+ * a blend of full-strength (1320) moves and random moves, which score near 0.
+ */
+export function randomMoveProbability(elo: number): number {
+  if (elo >= STOCKFISH_ELO_MIN) return 0;
+  const expectedScore = 1 / (1 + 10 ** ((STOCKFISH_ELO_MIN - elo) / 400));
+  return Math.min(1, Math.max(0, 1 - 2 * expectedScore));
 }
 
 const responseTimeoutMs = 10_000;
@@ -137,6 +152,7 @@ export class StockfishEngine implements ChessEngine {
 
   constructor(
     private readonly createWorker: () => UciWorker = createStockfishWorker,
+    private readonly random: () => number = Math.random,
   ) {}
 
   async initialize(progress?: ProgressCallback): Promise<void> {
@@ -239,10 +255,22 @@ export class StockfishEngine implements ChessEngine {
       (!Number.isInteger(elo) || elo < ENGINE_ELO_MIN || elo > ENGINE_ELO_MAX)
     ) {
       throw new RangeError(
-        `Stockfish Elo must be an integer from ${ENGINE_ELO_MIN} to ${ENGINE_ELO_MAX}.`,
+        `Engine Elo must be an integer from ${ENGINE_ELO_MIN} to ${ENGINE_ELO_MAX}.`,
       );
     }
 
+    if (elo !== undefined && this.random() < randomMoveProbability(elo)) {
+      const moves = new ChessGame(position.fen).legalMoves();
+      if (!moves.length) return null;
+      const index = Math.min(
+        moves.length - 1,
+        Math.floor(this.random() * moves.length),
+      );
+      return moves[index].uci;
+    }
+
+    const stockfishElo =
+      elo === undefined ? undefined : Math.max(elo, STOCKFISH_ELO_MIN);
     const connection = this.connect();
     await connection.ready;
     signal?.throwIfAborted();
@@ -259,13 +287,13 @@ export class StockfishEngine implements ChessEngine {
     ) {
       commands.push("ucinewgame");
     }
-    if (connection.elo !== elo) {
-      if (elo === undefined) {
+    if (connection.elo !== stockfishElo) {
+      if (stockfishElo === undefined) {
         commands.push("setoption name UCI_LimitStrength value false");
       } else {
         commands.push(
           "setoption name UCI_LimitStrength value true",
-          `setoption name UCI_Elo value ${elo}`,
+          `setoption name UCI_Elo value ${stockfishElo}`,
         );
       }
     }
@@ -275,7 +303,7 @@ export class StockfishEngine implements ChessEngine {
         [...commands, "isready"],
         (line) => line === "readyok",
       );
-      connection.elo = elo;
+      connection.elo = stockfishElo;
       signal?.throwIfAborted();
     }
 
