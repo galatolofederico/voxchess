@@ -1,15 +1,16 @@
 import type { Language, ProgressCallback, SpeechOutput } from "../../contracts";
-import { assetUrl } from "../../contracts/assets";
-import { parseSpeechManifest } from "./manifest";
+import { SanoTtsSynthesizer } from "./tts";
+import type { SpeechSynthesizer } from "./tts";
+import { speechText } from "./vocabulary";
 
-export { parseSpeechManifest } from "./manifest";
-export { moveTokens, speechTokens, tokenText } from "./vocabulary";
+export { moveTokens, speechText, speechTokens, tokenText } from "./vocabulary";
+export type { SpeechSynthesizer, SynthesizedSpeech } from "./tts";
 
-interface SpeechOutputOptions {
+export interface WebAudioSpeechOutputOptions {
   volume?: number;
-  spacingMs?: number;
   resumeTimeoutMs?: number;
   endGraceMs?: number;
+  synthesizer?: SpeechSynthesizer;
 }
 
 export interface PlaybackTiming {
@@ -17,6 +18,8 @@ export interface PlaybackTiming {
   scheduledStartAt: number;
   endedAt: number;
 }
+
+const MAX_CACHED_UTTERANCES = 64;
 
 function waitWithAbort<T>(
   promise: Promise<T>,
@@ -36,21 +39,16 @@ function waitWithAbort<T>(
   });
 }
 
-async function fetchAsset(url: string, signal: AbortSignal): Promise<Response> {
-  const response = await fetch(url, { signal });
-  if (!response.ok) throw new Error(`Speech asset unavailable: ${url}`);
-  return response;
-}
-
 export class WebAudioSpeechOutput implements SpeechOutput {
   private readonly resources = new AbortController();
+  private readonly synthesizer: SpeechSynthesizer;
   private initialization?: Promise<void>;
   private context?: AudioContext;
   private buffers = new Map<string, AudioBuffer>();
+  private pending = new Map<string, Promise<AudioBuffer>>();
   private active?: AbortController;
   private gain?: GainNode;
   private disposed = false;
-  private readonly spacing: number;
   private readonly volume: number;
   private readonly resumeTimeout: number;
   private readonly endGrace: number;
@@ -58,12 +56,13 @@ export class WebAudioSpeechOutput implements SpeechOutput {
 
   constructor(
     private readonly language: Language,
-    options: SpeechOutputOptions = {},
+    options: WebAudioSpeechOutputOptions = {},
   ) {
     this.volume = Math.min(1, Math.max(0, options.volume ?? 1));
-    this.spacing = Math.max(0, options.spacingMs ?? 35) / 1000;
     this.resumeTimeout = Math.max(0, options.resumeTimeoutMs ?? 1500);
     this.endGrace = Math.max(0, options.endGraceMs ?? 1000);
+    this.synthesizer =
+      options.synthesizer ?? new SanoTtsSynthesizer(this.language);
   }
 
   private getContext(): AudioContext {
@@ -76,42 +75,14 @@ export class WebAudioSpeechOutput implements SpeechOutput {
   initialize(progress?: ProgressCallback): Promise<void> {
     if (this.disposed)
       return Promise.reject(new Error("Speech output disposed"));
-    this.initialization ??= this.loadClips(progress).catch((error: unknown) => {
+    this.initialization ??= waitWithAbort(
+      this.synthesizer.initialize(progress),
+      this.resources.signal,
+    ).catch((error: unknown) => {
       this.initialization = undefined;
       throw error;
     });
     return this.initialization;
-  }
-
-  private async loadClips(progress?: ProgressCallback): Promise<void> {
-    progress?.(0);
-    const context = this.getContext();
-    const manifestUrl = assetUrl(`audio/${this.language}/manifest.json`);
-    const signal = this.resources.signal;
-    const response = await fetchAsset(manifestUrl, signal);
-    const manifest = parseSpeechManifest(await response.json(), this.language);
-    const entries = Object.entries(manifest.clips);
-    const total = entries.reduce((sum, [, clip]) => sum + clip.bytes, 0);
-    let loaded = 0;
-    const buffers = new Map<string, AudioBuffer>();
-    for (let offset = 0; offset < entries.length; offset += 8) {
-      signal.throwIfAborted();
-      await Promise.all(
-        entries.slice(offset, offset + 8).map(async ([token, clip]) => {
-          const url = new URL(clip.path, manifestUrl).href;
-          const file = await (await fetchAsset(url, signal)).arrayBuffer();
-          if (file.byteLength !== clip.bytes) {
-            throw new Error(`Incorrect speech clip size: ${url}`);
-          }
-          buffers.set(token, await context.decodeAudioData(file));
-          loaded += clip.bytes;
-        }),
-      );
-      progress?.(total ? Math.min(1, loaded / total) : 1);
-    }
-    signal.throwIfAborted();
-    this.buffers = buffers;
-    progress?.(1);
   }
 
   async resume(): Promise<void> {
@@ -163,12 +134,10 @@ export class WebAudioSpeechOutput implements SpeechOutput {
         return;
       }
 
-      const buffers = tokens.map((token) => {
-        const buffer = this.buffers.get(token);
-        if (!buffer) throw new Error(`Unknown speech token: ${token}`);
-        return buffer;
-      });
-      const scheduledStartAt = await this.play(buffers, active.signal);
+      const text = speechText(this.language, tokens);
+      const buffer = await this.bufferFor(text, active.signal);
+      active.signal.throwIfAborted();
+      const scheduledStartAt = await this.play(buffer, active.signal);
       this.lastTiming = {
         requestedAt,
         scheduledStartAt,
@@ -180,38 +149,65 @@ export class WebAudioSpeechOutput implements SpeechOutput {
     }
   }
 
-  private play(
-    buffers: readonly AudioBuffer[],
-    signal: AbortSignal,
-  ): Promise<number> {
+  private remember(text: string, buffer: AudioBuffer): void {
+    this.buffers.set(text, buffer);
+    if (this.buffers.size > MAX_CACHED_UTTERANCES) {
+      const oldest = this.buffers.keys().next().value;
+      if (oldest !== undefined) this.buffers.delete(oldest);
+    }
+  }
+
+  private bufferFor(text: string, signal: AbortSignal): Promise<AudioBuffer> {
+    const cached = this.buffers.get(text);
+    if (cached) {
+      this.buffers.delete(text);
+      this.buffers.set(text, cached);
+      return Promise.resolve(cached);
+    }
+    let pending = this.pending.get(text);
+    if (!pending) {
+      pending = (async () => {
+        const speech = await this.synthesizer.synthesize(text);
+        if (this.disposed) throw new Error("Speech output disposed");
+        const context = this.getContext();
+        const buffer = context.createBuffer(
+          1,
+          speech.samples.length,
+          speech.sampleRate,
+        );
+        buffer.getChannelData(0).set(speech.samples);
+        if (this.disposed) throw new Error("Speech output disposed");
+        this.remember(text, buffer);
+        return buffer;
+      })().finally(() => {
+        if (this.pending.get(text) === pending) this.pending.delete(text);
+      });
+      this.pending.set(text, pending);
+    }
+    return waitWithAbort(pending, signal);
+  }
+
+  private play(buffer: AudioBuffer, signal: AbortSignal): Promise<number> {
     const context = this.getContext();
     const gain = (this.gain ??= context.createGain());
     gain.gain.value = this.volume;
     gain.connect(context.destination);
 
-    const sources = buffers.map((buffer) => {
-      const source = context.createBufferSource();
-      source.buffer = buffer;
-      source.connect(gain);
-      return source;
-    });
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(gain);
 
     return new Promise((resolve, reject) => {
-      const scheduled: AudioBufferSourceNode[] = [];
       let settled = false;
+      let started = false;
       const leadSeconds = 0.015;
       const scheduledStartAt = performance.now() + leadSeconds * 1000;
-      const durationSeconds =
-        buffers.reduce((total, buffer) => total + buffer.duration, 0) +
-        this.spacing * Math.max(0, buffers.length - 1);
-      let startAt = context.currentTime + leadSeconds;
+      const durationSeconds = buffer.duration;
       const clean = () => {
         signal.removeEventListener("abort", abort);
         clearTimeout(timer);
-        for (const source of sources) {
-          source.onended = null;
-          source.disconnect();
-        }
+        source.onended = null;
+        source.disconnect();
         gain.disconnect();
       };
       const succeed = () => {
@@ -224,30 +220,26 @@ export class WebAudioSpeechOutput implements SpeechOutput {
         if (settled) return;
         settled = true;
         clean();
+        if (started) source.stop();
         reject(signal.reason);
-        for (const source of scheduled) source.stop();
       };
       // Some browsers suspend the context mid-playback and then never emit
-      // `ended`. Release the session once the clips could not possibly last.
+      // `ended`. Release the session once the audio could not possibly last.
       const timer = setTimeout(
         succeed,
         (leadSeconds + durationSeconds) * 1000 + this.endGrace,
       );
 
       signal.addEventListener("abort", abort, { once: true });
-      sources.at(-1)!.onended = succeed;
+      source.onended = succeed;
 
       try {
-        for (const [index, source] of sources.entries()) {
-          source.start(startAt);
-          scheduled.push(source);
-          startAt += buffers[index].duration + this.spacing;
-        }
+        source.start(context.currentTime + leadSeconds);
+        started = true;
       } catch (error) {
         if (!settled) {
           settled = true;
           clean();
-          for (const source of scheduled) source.stop();
           reject(error);
         }
       }
@@ -263,6 +255,8 @@ export class WebAudioSpeechOutput implements SpeechOutput {
     this.stop();
     this.resources.abort();
     this.buffers.clear();
+    this.pending.clear();
+    this.synthesizer.dispose();
     if (this.context) {
       const context = this.context;
       this.context = undefined;

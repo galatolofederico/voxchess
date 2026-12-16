@@ -29,11 +29,11 @@ export type {
 /**
  * Approximate bytes loaded by each step. They keep the overall bar
  * proportional to the work done, so a large speech model does not finish
- * before a small speech clip.
+ * before the smaller engine.
  */
 const loadWeights: Record<LoadStep, number> = {
   engine: 7.3e6,
-  speech: 5.5e6,
+  speech: 12.6e6,
   microphone: 17.2e6,
   recognizer: 44e6,
 };

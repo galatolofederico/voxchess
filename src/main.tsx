@@ -12,7 +12,9 @@ import { VoskRecognizer } from "./speech/recognition/vosk";
 import { App } from "./ui";
 
 function createSession(settings: GameSettings): ChessSession {
-  const output = new WebAudioSpeechOutput(settings.language, settings);
+  const output = new WebAudioSpeechOutput(settings.language, {
+    volume: settings.volume,
+  });
   void output.resume().catch(() => undefined);
   const mode = settings.inputMode;
   return new ChessSession(settings, {

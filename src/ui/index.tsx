@@ -330,15 +330,6 @@ function SetupForm({ settings, update, start, error }: SetupFormProps) {
           suffix="%"
           update={(value) => set("volume", value / 100)}
         />
-        <Slider
-          label={t.spacing}
-          min={0}
-          max={250}
-          step={5}
-          value={settings.spacingMs}
-          suffix=" ms"
-          update={(value) => set("spacingMs", value)}
-        />
       </div>
       <div className="vx-checks">
         <label>

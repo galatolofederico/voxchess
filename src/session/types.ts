@@ -18,7 +18,6 @@ export interface GameSettings {
   skillLevel: number;
   moveTimeMs: number;
   volume: number;
-  spacingMs: number;
   inputMode: "hands-free" | "push-to-talk" | "text";
   autoGainControl: boolean;
   confirmMoves: boolean;
@@ -30,7 +29,6 @@ export const defaultSettings: GameSettings = {
   skillLevel: 8,
   moveTimeMs: 350,
   volume: 0.85,
-  spacingMs: 45,
   inputMode: "hands-free",
   autoGainControl: true,
   confirmMoves: false,

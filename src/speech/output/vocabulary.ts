@@ -36,6 +36,15 @@ export function tokenText(
     .join(" ");
 }
 
+/** Spoken form sent to the speech synthesizer, with sentence punctuation. */
+export function speechText(
+  language: Language,
+  tokens: readonly string[],
+): string {
+  const text = tokenText(language, tokens).trim();
+  return /[.!?]$/.test(text) ? text : `${text}.`;
+}
+
 export function moveTokens(move: ChessMove): string[] {
   const tokens = move.castle
     ? [`castle_${move.castle}`]

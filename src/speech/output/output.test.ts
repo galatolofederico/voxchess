@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChessGame } from "../../chess";
-import type { ChessMove, Language } from "../../contracts";
+import type { ChessMove } from "../../contracts";
 import {
   moveTokens,
-  parseSpeechManifest,
+  speechText,
   speechTokens,
   tokenText,
   WebAudioSpeechOutput,
 } from "./index";
+import type { SpeechSynthesizer } from "./index";
 
 const move: ChessMove = {
   from: "e2",
@@ -21,24 +22,12 @@ const move: ChessMove = {
   checkmate: false,
 };
 
-function manifest(language: Language) {
-  return {
-    version: 1,
-    language,
-    voice: "test",
-    sampleRate: 24000,
-    clips: Object.fromEntries(
-      speechTokens(language).map((token) => [
-        token,
-        {
-          path: `${token}.wav`,
-          durationMs: 200,
-          bytes: 100,
-          sha256: "ab".repeat(32),
-        },
-      ]),
-    ),
-  };
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((settle) => {
+    resolve = settle;
+  });
+  return { promise, resolve };
 }
 
 describe("speech vocabulary", () => {
@@ -48,9 +37,6 @@ describe("speech vocabulary", () => {
     expect(
       vocabulary.filter((token) => /^[a-h][1-8]$/.test(token)),
     ).toHaveLength(64);
-    expect(() =>
-      parseSpeechManifest(manifest(language), language),
-    ).not.toThrow();
   });
 
   it("uses explicit origin and destination with language-independent move tokens", () => {
@@ -58,6 +44,11 @@ describe("speech vocabulary", () => {
     expect(tokens).toEqual(["pawn", "from", "e2", "to", "e4"]);
     expect(tokenText("en", tokens)).toBe("Pawn from e2 to e4");
     expect(tokenText("it", tokens)).toBe("Pedone da e2 a e4");
+    expect(speechText("en", tokens)).toBe("Pawn from e2 to e4.");
+    expect(speechText("it", tokens)).toBe("Pedone da e2 a e4.");
+    expect(speechText("en", ["game_over", "you_lose"])).toBe(
+      "Game over. You lose.",
+    );
   });
 
   it("announces capture, promotion, en passant, and check from move metadata", () => {
@@ -88,27 +79,6 @@ describe("speech vocabulary", () => {
       "castle_queenside",
       "check",
     ]);
-  });
-
-  it("rejects foreign clip URLs, wrong languages, invalid hashes, and missing clips", () => {
-    const external = manifest("en");
-    external.clips.e4.path = "https://example.test/clip.wav";
-    expect(() => parseSpeechManifest(external, "en")).toThrow(
-      "Invalid speech clip en/e4",
-    );
-    expect(() => parseSpeechManifest(manifest("it"), "en")).toThrow(
-      "Invalid speech manifest",
-    );
-    const wrongHash = manifest("en");
-    wrongHash.clips.e4.sha256 = "";
-    expect(() => parseSpeechManifest(wrongHash, "en")).toThrow(
-      "Invalid speech clip en/e4",
-    );
-    const incomplete = manifest("en");
-    delete incomplete.clips.e4;
-    expect(() => parseSpeechManifest(incomplete, "en")).toThrow(
-      "Unexpected speech clip count",
-    );
   });
 
   it.each(["en", "it"] as const)(
@@ -146,15 +116,29 @@ describe("speech vocabulary", () => {
 
 class FakeSource {
   onended: (() => void) | null = null;
+  buffer: unknown;
   start = vi.fn();
   stop = vi.fn();
   connect = vi.fn();
   disconnect = vi.fn();
 }
 
+class FakeAudioBuffer {
+  readonly duration: number;
+  readonly samples: Float32Array;
+
+  constructor(_channels: number, length: number, sampleRate: number) {
+    this.duration = length / sampleRate;
+    this.samples = new Float32Array(length);
+  }
+
+  getChannelData() {
+    return this.samples;
+  }
+}
+
 class FakeAudioContext {
   static sources: FakeSource[] = [];
-  static clipDuration = 0.2;
   state = "suspended";
   currentTime = 3;
   destination = {};
@@ -164,11 +148,15 @@ class FakeAudioContext {
   async close() {
     this.state = "closed";
   }
-  async decodeAudioData() {
-    return { duration: FakeAudioContext.clipDuration };
+  createBuffer(channels: number, length: number, sampleRate: number) {
+    return new FakeAudioBuffer(channels, length, sampleRate);
   }
   createGain() {
-    return { gain: { value: 1 }, connect: vi.fn(), disconnect: vi.fn() };
+    return {
+      gain: { value: 1 },
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+    };
   }
   createBufferSource() {
     const source = new FakeSource();
@@ -177,32 +165,44 @@ class FakeAudioContext {
   }
 }
 
+function fakeSynthesizer(
+  synthesize: SpeechSynthesizer["synthesize"] = async () => ({
+    samples: new Float32Array(4410),
+    sampleRate: 22050,
+  }),
+) {
+  const initialize = vi.fn(async (progress?: (fraction: number) => void) => {
+    progress?.(0);
+    progress?.(1);
+  });
+  const dispose = vi.fn();
+  const synth: SpeechSynthesizer = {
+    initialize,
+    synthesize: vi.fn(synthesize),
+    dispose,
+  };
+  return {
+    synth,
+    initialize,
+    synthesize: vi.mocked(synth.synthesize),
+    dispose,
+  };
+}
+
 function audioOutput(
   context: typeof FakeAudioContext = FakeAudioContext,
+  synth: SpeechSynthesizer = fakeSynthesizer().synth,
   options: {
-    spacingMs?: number;
     resumeTimeoutMs?: number;
     endGraceMs?: number;
   } = {},
 ) {
   FakeAudioContext.sources = [];
-  FakeAudioContext.clipDuration = 0.2;
-  vi.stubEnv("BASE_URL", "/voxchess/");
-  vi.stubGlobal("document", { baseURI: "https://example.test/voxchess/" });
   vi.stubGlobal("AudioContext", context);
-  const fetch = vi.fn(async (url: string) => {
-    if (url.endsWith("/manifest.json")) return Response.json(manifest("en"));
-    expect(url).toMatch(/^https:\/\/example\.test\/voxchess\/audio\/en\//);
-    return new Response(new ArrayBuffer(100));
+  return new WebAudioSpeechOutput("en", {
+    synthesizer: synth,
+    ...options,
   });
-  vi.stubGlobal("fetch", fetch);
-  return {
-    fetch,
-    output: new WebAudioSpeechOutput("en", {
-      spacingMs: 50,
-      ...options,
-    }),
-  };
 }
 
 afterEach(() => {
@@ -210,47 +210,102 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("Web Audio output", () => {
-  it("preloads once and resolves only after the final clip ends", async () => {
-    const { fetch, output } = audioOutput();
+describe("synthesized Web Audio output", () => {
+  it("initializes the synthesizer once and forwards progress", async () => {
+    const fake = fakeSynthesizer();
+    const progress = vi.fn();
+    const output = audioOutput(FakeAudioContext, fake.synth);
+    await output.initialize(progress);
+    await output.initialize(progress);
+    expect(fake.initialize).toHaveBeenCalledOnce();
+    expect(progress).toHaveBeenCalledWith(0);
+    expect(progress).toHaveBeenCalledWith(1);
+    output.dispose();
+    expect(fake.dispose).toHaveBeenCalledOnce();
+  });
+
+  it("synthesizes speech once, caches it, and resolves after playback ends", async () => {
+    const fake = fakeSynthesizer();
+    const output = audioOutput(FakeAudioContext, fake.synth);
     await output.initialize();
-    expect(fetch).toHaveBeenCalledTimes(speechTokens("en").length + 1);
-    fetch.mockClear();
 
     const complete = vi.fn();
-    const playback = output.speak(["pawn", "e4"]).then(complete);
-    await vi.waitFor(() => expect(FakeAudioContext.sources).toHaveLength(2));
-    const [first, last] = FakeAudioContext.sources;
-    expect(first.start).toHaveBeenCalledWith(3.015);
-    expect(last.start).toHaveBeenCalledWith(3.265);
+    const playback = output
+      .speak(["pawn", "from", "e2", "to", "e4"])
+      .then(complete);
+    await vi.waitFor(() => expect(FakeAudioContext.sources).toHaveLength(1));
+    expect(fake.synthesize).toHaveBeenCalledWith("Pawn from e2 to e4.");
+    expect(FakeAudioContext.sources[0].start).toHaveBeenCalledWith(3.015);
     expect(complete).not.toHaveBeenCalled();
 
-    last.onended?.();
+    FakeAudioContext.sources[0].onended?.();
     await playback;
     expect(complete).toHaveBeenCalledOnce();
     expect(output.lastTiming?.endedAt).toBeGreaterThanOrEqual(
       output.lastTiming!.requestedAt,
     );
-    expect(fetch).not.toHaveBeenCalled();
+
+    const repeat = output.speak(["pawn", "from", "e2", "to", "e4"]);
+    await vi.waitFor(() => expect(FakeAudioContext.sources).toHaveLength(2));
+    expect(fake.synthesize).toHaveBeenCalledOnce();
+    FakeAudioContext.sources[1].onended?.();
+    await repeat;
     output.dispose();
   });
 
-  it("stops every scheduled clip when interrupted", async () => {
-    const { output } = audioOutput();
+  it("synthesizes Italian announcements from language vocabulary", async () => {
+    FakeAudioContext.sources = [];
+    vi.stubGlobal("AudioContext", FakeAudioContext);
+    const fake = fakeSynthesizer();
+    const output = new WebAudioSpeechOutput("it", {
+      synthesizer: fake.synth,
+    });
+    await output.initialize();
+    const playback = output.speak(["pawn", "from", "e2", "to", "e4"]);
+    await vi.waitFor(() => expect(FakeAudioContext.sources).toHaveLength(1));
+    expect(fake.synthesize).toHaveBeenCalledWith("Pedone da e2 a e4.");
+    FakeAudioContext.sources[0].onended?.();
+    await playback;
+    output.dispose();
+  });
+
+  it("stops scheduled audio when interrupted", async () => {
+    const fake = fakeSynthesizer();
+    const output = audioOutput(FakeAudioContext, fake.synth);
     await output.initialize();
     const signal = new AbortController();
-    const playback = output.speak(["pawn", "e4"], signal.signal);
+    const playback = output.speak(
+      ["pawn", "from", "e2", "to", "e4"],
+      signal.signal,
+    );
     const rejected = expect(playback).rejects.toMatchObject({
       name: "AbortError",
     });
-    await vi.waitFor(() => expect(FakeAudioContext.sources).toHaveLength(2));
-
+    await vi.waitFor(() => expect(FakeAudioContext.sources).toHaveLength(1));
     signal.abort();
     await rejected;
     for (const source of FakeAudioContext.sources) {
       expect(source.stop).toHaveBeenCalledOnce();
       expect(source.onended).toBeNull();
     }
+    output.dispose();
+  });
+
+  it("aborts while speech is still synthesizing", async () => {
+    const pending = deferred<{ samples: Float32Array; sampleRate: number }>();
+    const fake = fakeSynthesizer(() => pending.promise);
+    const output = audioOutput(FakeAudioContext, fake.synth);
+    await output.initialize();
+    const signal = new AbortController();
+    const playback = output.speak(["game_started"], signal.signal);
+    const rejected = expect(playback).rejects.toMatchObject({
+      name: "AbortError",
+    });
+    await vi.waitFor(() => expect(fake.synthesize).toHaveBeenCalledOnce());
+    signal.abort();
+    await rejected;
+    expect(FakeAudioContext.sources).toHaveLength(0);
+    pending.resolve({ samples: new Float32Array(4410), sampleRate: 22050 });
     output.dispose();
   });
 
@@ -261,11 +316,13 @@ describe("Web Audio output", () => {
       }
     }
 
-    const { output } = audioOutput(SuspendedAudioContext, {
+    const fake = fakeSynthesizer();
+    const output = audioOutput(SuspendedAudioContext, fake.synth, {
       resumeTimeoutMs: 5,
     });
     await output.initialize();
-    await output.speak(["pawn", "e4"]);
+    await output.speak(["pawn", "from", "e2", "to", "e4"]);
+    expect(fake.synthesize).not.toHaveBeenCalled();
     expect(FakeAudioContext.sources).toHaveLength(0);
     expect(output.lastTiming?.endedAt).toBeGreaterThanOrEqual(
       output.lastTiming!.requestedAt,
@@ -273,15 +330,17 @@ describe("Web Audio output", () => {
     output.dispose();
   });
 
-  it("releases playback when the last clip never reports ended", async () => {
-    FakeAudioContext.clipDuration = 0.01;
-    const { output } = audioOutput(FakeAudioContext, {
-      spacingMs: 0,
+  it("releases playback when the audio source never reports ended", async () => {
+    const fake = fakeSynthesizer(async () => ({
+      samples: new Float32Array(220),
+      sampleRate: 22050,
+    }));
+    const output = audioOutput(FakeAudioContext, fake.synth, {
       endGraceMs: 5,
     });
     await output.initialize();
-    await output.speak(["pawn", "e4"]);
-    expect(FakeAudioContext.sources).toHaveLength(2);
+    await output.speak(["pawn", "from", "e2", "to", "e4"]);
+    expect(FakeAudioContext.sources).toHaveLength(1);
     expect(output.lastTiming?.endedAt).toBeGreaterThanOrEqual(
       output.lastTiming!.requestedAt,
     );
