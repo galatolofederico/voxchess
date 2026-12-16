@@ -11,6 +11,8 @@ const en = {
   black: "Black",
   inputMode: "Input mode",
   strength: "Engine strength",
+  lowStrengthNote:
+    "Below 1320 Elo, Stockfish plays at its 1320 Elo floor and mixes in random legal moves. It may give away pieces or miss tactics.",
   responseTime: "Engine response time",
   volume: "Voice volume",
   autoGain: "Automatic microphone gain",
@@ -115,6 +117,8 @@ const it: typeof en = {
   black: "Nero",
   inputMode: "Modalità di input",
   strength: "Forza del motore",
+  lowStrengthNote:
+    "Sotto i 1320 Elo, Stockfish gioca al suo limite di 1320 Elo e inserisce mosse legali casuali. Può regalare pezzi o mancare tattiche.",
   responseTime: "Tempo di risposta del motore",
   volume: "Volume della voce",
   autoGain: "Guadagno automatico del microfono",

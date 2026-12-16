@@ -288,6 +288,10 @@ meter {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+.vx-strength-note {
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
 .vx-checks {
   display: grid;
   gap: 0.5rem;

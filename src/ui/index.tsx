@@ -7,7 +7,11 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { FormEvent } from "react";
-import { ENGINE_ELO_MAX, ENGINE_ELO_MIN } from "../contracts";
+import {
+  ENGINE_ELO_MAX,
+  ENGINE_ELO_MIN,
+  STOCKFISH_ELO_MIN,
+} from "../contracts";
 import type { ChessMove, Color, Language } from "../contracts";
 import { assetUrl } from "../contracts/assets";
 import {
@@ -332,6 +336,11 @@ function SetupForm({ settings, update, start, error }: SetupFormProps) {
           update={(value) => set("volume", value / 100)}
         />
       </div>
+      {settings.elo < STOCKFISH_ELO_MIN && (
+        <p className="vx-muted vx-strength-note" role="status">
+          {t.lowStrengthNote}
+        </p>
+      )}
       <div className="vx-checks">
         <label>
           <input
