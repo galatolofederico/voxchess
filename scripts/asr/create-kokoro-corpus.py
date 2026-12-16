@@ -3,18 +3,19 @@
 
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
-import sys
 import tempfile
 from urllib.request import urlopen
+import wave
 
+import numpy as np
 import onnxruntime as ort
 from kokoro_onnx import Kokoro
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
-from generate_audio import pcm, wav_file  # noqa: E402
+SAMPLE_RATE = 24000
 
 VOICES = {"en": ("en-us", "af_heart"), "it": ("it", "if_sara")}
 RELEASE = (
@@ -30,6 +31,39 @@ PHONEME_MAP = {
     "a^ɪ": "I", "a^ʊ": "W", "d^z": "ʣ", "d^ʒ": "ʤ", "e^ɪ": "A",
     "o^ʊ": "O", "ə^ʊ": "Q", "t^s": "ʦ", "t^ʃ": "ʧ", "ɔ^ɪ": "Y",
 }
+
+
+def pcm(samples):
+    samples = np.asarray(samples, dtype=np.float64).reshape(-1).copy()
+    if not samples.size or not np.isfinite(samples).all():
+        raise ValueError("Invalid synthesized audio")
+    peak = np.max(np.abs(samples))
+    if peak == 0:
+        raise ValueError("Silent synthesized audio")
+
+    audible = np.flatnonzero(np.abs(samples) > peak * 10 ** (-53 / 20))
+    start = max(0, audible[0] - round(SAMPLE_RATE * 0.016))
+    end = min(len(samples), audible[-1] + round(SAMPLE_RATE * 0.035) + 1)
+    samples = samples[start:end]
+    rms = np.sqrt(np.mean(samples ** 2))
+    gain = min(10 ** (-20 / 20) / rms, 10 ** (-2 / 20) / peak, 10 ** (12 / 20))
+    samples *= gain
+    fade = min(round(SAMPLE_RATE * 0.004), len(samples) // 2)
+    if fade:
+        ramp = np.linspace(0, 1, fade)
+        samples[:fade] *= ramp
+        samples[-fade:] *= ramp[::-1]
+    return np.round(samples * 32767).astype("<i2")
+
+
+def wav_file(samples):
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(SAMPLE_RATE)
+        file.writeframes(samples.tobytes())
+    return buffer.getvalue()
 
 
 def digest(path):
