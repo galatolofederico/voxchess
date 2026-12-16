@@ -2,16 +2,16 @@
 
 VoxChess runs in a static browser tab. English and Italian are first-release languages. A session owns one game and coordinates the engine, audio output, recognition and microphone. Voice and text enter through the same command resolver. Audio recordings and transcripts are held in memory.
 
-| Workstream    | Owned paths                                                      |
-| ------------- | ---------------------------------------------------------------- |
-| Chess and UCI | `src/chess/`, `src/engine/`                                      |
-| Speech output | `src/speech/output/`, `scripts/generate_audio.py`                |
-| Commands      | `src/commands/`                                                  |
-| Recognition   | `src/speech/recognition/`, recognition worker and benchmark      |
-| Microphone    | `src/speech/input/`, microphone worklet                          |
-| Frontend      | `src/ui/`                                                        |
-| Storage       | `src/storage/`                                                   |
-| Integration   | `src/contracts/`, `src/session/`, app entry, static distribution |
+| Workstream    | Owned paths                                                               |
+| ------------- | ------------------------------------------------------------------------- |
+| Chess and UCI | `src/chess/`, `src/engine/`                                               |
+| Speech output | `src/speech/output/`, `scripts/prepare-tts.mjs`, `scripts/tts-assets.mjs` |
+| Commands      | `src/commands/`                                                           |
+| Recognition   | `src/speech/recognition/`, recognition worker and benchmark               |
+| Microphone    | `src/speech/input/`, microphone worklet                                   |
+| Frontend      | `src/ui/`                                                                 |
+| Storage       | `src/storage/`                                                            |
+| Integration   | `src/contracts/`, `src/session/`, app entry, static distribution          |
 
 ## Turn lifecycle
 
@@ -24,7 +24,7 @@ flowchart TD
     Session --> Chess[Chess.js state]
     Session --> Engine[Stockfish UCI worker]
     Engine --> Session
-    Session --> Audio[Prerecorded Web Audio]
+    Session --> Audio[sanoTTS WebAssembly speech synthesis]
     Audio -->|Playback finished and guard elapsed| Mic
 ```
 
@@ -34,11 +34,11 @@ Speech capture and typed commands share the legal resolver. The worker's unrestr
 
 The microphone is gated during initialization, recognition, engine search and announcement playback. Capture worklet identity and a listening-generation counter invalidate pause/resume races. The input clears its buffers when the gate closes and ignores callbacks from earlier generations. The guard interval starts after the Web Audio source nodes finish.
 
-Two development pages reuse the production modules: `?audio=1` auditions speech tokens through the same Web Audio scheduler, and `?mic=1` exercises the capture adapter with level history, VAD events, segment summaries and local Vosk transcriptions. Neither page uploads or persists audio; `?mic=1` keeps its transcripts in memory until cleared or reloaded.
+Announcements are converted to a sentence with `speechText()`, synthesized locally by sanoTTS, and cached as Web Audio buffers for the life of the page. Two development pages reuse the production modules: `?audio=1` auditions speech tokens through the same synthesizer and Web Audio scheduler, and `?mic=1` exercises the capture adapter with level history, VAD events, segment summaries and local Vosk transcriptions. Neither page uploads or persists audio; `?mic=1` keeps its transcripts in memory until cleared or reloaded.
 
 ## Static deployment and data
 
-The release script stages single-threaded engine and model assets. The Vite build creates a versioned service worker containing the exact URL, byte length and SHA-256 digest of every required file. The worker first verifies the application shell. When asked to download the runtime inventory, it verifies each model, engine file and speech clip before caching it. The offline indicator checks that every required cache entry is present. The worker's cache names include the deployment scope, allowing project-path hosting.
+The release script stages single-threaded engine, model and speech synthesis assets. The Vite build creates a versioned service worker containing the exact URL, byte length and SHA-256 digest of every required file. The worker first verifies the application shell. When asked to download the runtime inventory, it verifies each model, engine file, TTS runtime script and voice weight before caching it. The offline indicator checks that every required cache entry is present. The worker's cache names include the deployment scope, allowing project-path hosting.
 
 The chess position, microphones, transcripts, and timing samples live in the tab's memory. VoxChess keeps a bounded diagnostic log and exports PGN through a user-initiated download. The application stores verified distribution assets in Cache Storage.
 

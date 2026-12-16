@@ -1,6 +1,6 @@
 # Synthetic microphone fixtures
 
-The WAV files are Kokoro v1.0 readings generated with the development dependencies and voices in [the audio pipeline](../../../docs/speech-audio.md). They contain one second of silence on either side of the phrase. The browser test inserts these 16 kHz mono samples into a MediaStream and exercises the Web Audio input pipeline, actual Vosk WASM, Stockfish WASM and prerecorded playback.
+The WAV files are Kokoro v1.0 readings generated with the development dependencies and voices in `scripts/asr/create-kokoro-corpus.py`. They contain one second of silence on either side of the phrase. The browser test inserts these 16 kHz mono samples into a MediaStream and exercises the Web Audio input pipeline, actual Vosk WASM, Stockfish WASM and on-device speech synthesis.
 
 - `en-e2e4.wav` uses `af_heart` to read “Pawn to E four”.
 - `it-d2d4.wav` uses `if_sara` to read “Di due in di quattro”.

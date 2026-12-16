@@ -4,7 +4,7 @@ Use desktop Chromium or Firefox with WebAssembly SIMD, Web Audio, AudioWorklet, 
 
 ## Offline use
 
-The initial visit caches the app shell, the web app manifest and its icons. Select **Download offline assets** to install models, the engine and speech recordings in both languages. VoxChess reads back the inventory before it displays **Offline ready**. Site data settings, private browsing and storage pressure affect cache retention. A new release may need to download the runtime inventory for that release.
+The initial visit caches the app shell, the web app manifest and its icons. Select **Download offline assets** to install models, the engine, the speech synthesizer runtime and its English and Italian voices. VoxChess reads back the inventory before it displays **Offline ready**. Site data settings, private browsing and storage pressure affect cache retention. A new release may need to download the runtime inventory for that release.
 
 The optional **Save game** archive uses IndexedDB. If storage is unavailable or blocked, the save control is hidden and voice and text play continue normally.
 

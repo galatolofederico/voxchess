@@ -1,36 +1,24 @@
-# Speech assets
+# Speech synthesis and playback
 
-VoxChess ships pre-generated speech for English and Italian. The clips are committed under `public/audio/`. Builds and the deploy workflow only verify them and never synthesize speech. They are generated with the [ElevenLabs](https://elevenlabs.io) Multilingual v2 model. English uses the voice George and Italian uses the Voice Library voice MarcoTrox. At runtime the browser decodes same-origin PCM WAVs once and schedules them with Web Audio.
+VoxChess synthesizes announcements in the browser with [sanoTTS](https://github.com/Ampixa/sanoTTS), a small neural text-to-speech engine that runs in WebAssembly and JavaScript. There are no prerecorded clips and no speech requests: the runtime and voice weights are served from the app's own origin, cached by the service worker, and `speechText()` turns each announcement's tokens into one sentence for synthesis.
 
-## Regenerating the clips
+English uses the `amy` voice (1.45M parameters, fp32) and Italian uses the `italian` voice (1.57M, fp16 widened to fp32 in the browser). The shared runtime contains the espeak-ng phonemizer (`snt_g2p`) and acoustic/decoder stack (`snt_voice`). A fresh session loads the runtime and the selected voice before the first announcement; synthesized utterances are decoded into Web Audio buffers and kept in a small in-memory cache (64 entries) so repeated messages such as checks, prompts and the last engine move do not need to be synthesized again.
 
-Regeneration needs an ElevenLabs API key on a paid plan, which grants the commercial licence for the output, and a local whisper.cpp server with `/v1/audio/transcriptions`, which checks every take. The generator itself needs Python 3.12 or newer with NumPy. A full pass sends about 2,300 characters; `--budget` caps what one run may spend (default 6,000).
+Announcements are scheduled with Web Audio, scaled by the **Voice volume** setting. `?audio=1` exercises the same synthesizer with an arbitrary sequence of speech tokens. When the browser cannot start an audio context, playback resolves silently and the game continues.
 
-```sh
-export ELEVENLABS_API_KEY=...
-python3 scripts/generate_audio.py --asr-server http://localhost:5010 --report /tmp/voxchess-speech.json
-python3 scripts/generate_audio.py --verify
-npm run assets:verify
-```
+## Assets
 
-Pass `--language en` or `--language it` to rebuild one locale. Listen to the result at `?audio=1` before committing. Commit the WAVs together with each locale's `manifest.json`.
+The production assets live under `public/runtime/tts/` and are not committed. `scripts/prepare-tts.mjs` prepares them:
 
-The vocabulary lives in `src/speech/output/vocabulary.json`. Italian squares spell the letter names from the vocabulary, as in "gi uno" or "effe tre", because the model reads a bare "G" with a foreign sound. English squares use the capital letter, as in "G one", except the a-squares, which are sent as "A1" because "A one" is read with the article "a". Pass `--tokens` with clip names, such as `a1 file_a`, to regenerate only those clips and keep the rest. Add `--seed-offset 100` (or any new number) to get different takes than the last run.
+- `snt_g2p.js`, `snt_g2p.wasm`, `snt_g2p.data`, `snt_voice.js`, `snt_voice.wasm` are copied from the pinned `sanotts-web@0.4.0` npm package.
+- `voices/amy/` and `voices/italian/` are fetched from the upstream sanoTTS repository at the pinned revision in `scripts/tts-assets.mjs`.
 
-## Take selection
+Every file has a pinned SHA-256 digest in `scripts/tts-assets.mjs`. `npm run assets` prepares and verifies the files, `npm run assets:verify` re-checks the inventory, and the Vite build records their size and SHA-256 in the offline service worker manifest so the whole runtime works offline. The runtime needs `'wasm-unsafe-eval'` in the Content Security Policy, which the production HTML already sets for VAD and Stockfish.
 
-Speech models can mispronounce a short input or keep talking after it. The generator therefore produces takes with per-clip seeds until one passes three checks.
+## Vocabulary
 
-1. Whisper must hear exactly the expected letters, numbers or words. When the expected words are followed by extra speech, the take is cut at the quietest point just after them. The cut is kept only if it falls on a real pause and the cut clip transcribes correctly.
-2. The take may not contain more separate bursts of speech than the text has parts.
-3. Its length, in milliseconds per syllable plus one, must be in line with the other clips of its group. The groups are all squares, file names, rank names and phrases. Outliers get more takes.
+The token vocabulary is in `src/speech/output/vocabulary.json`. Tokens such as `pawn`, `from`, `e2`, `takes`, `castle_kingside`, `game_over` and `you_win` are joined into the visible announcement (`tokenText`) and into the synthesized sentence (`speechText`, which adds terminal punctuation). English and Italian square text is left to espeak-ng's own letter and number reading ("e2" is spoken as "e two" in English and "e due" in Italian).
 
-When a square keeps failing, the generator switches to a comma form such as "B, sei". The pause inside a square is capped at 120 ms. Of the passing takes, the one closest to its group's typical pace is kept. Clips with no passing take are listed at the end of the run for review. The `--report` file lists each clip's transcript, duration, seed, take count and whether it was cut.
+## Licensing
 
-Clips are mono 24 kHz signed 16-bit PCM. The generator trims silence around the speech while keeping a short margin to preserve quiet consonants. It applies RMS normalization, a peak ceiling and short fades. Each locale's versioned manifest records the duration, byte length, SHA-256 digest and seed of every WAV. ElevenLabs does not guarantee that a seed reproduces a clip byte for byte.
-
-Open `?audio=1` from the application URL to audition either locale and an arbitrary token sequence. Try `knight from g1 to f3 check`. Playback uses the same scheduler as game announcements. It supports cancellation and reports the scheduled start and observed completion times. When the browser cannot start an audio context, the output resolves without scheduling clips so the game continues without spoken announcements.
-
-## Source and notices
-
-The clips are synthesized with ElevenLabs on a paid plan, whose terms grant commercial use of the output. Whisper is a development tool for this pipeline and is not distributed.
+sanoTTS is distributed under GPL-3.0-or-later, with an MIT-licensed inference runtime in parts of the upstream repository; it embeds espeak-ng (GPL-3.0-or-later). The upstream notices are included in `public/licenses/SanoTTS.txt` and `public/licenses/SanoTTS-MIT.txt`. VoxChess itself is GPL-3.0-only; see [licensing](licenses.md).

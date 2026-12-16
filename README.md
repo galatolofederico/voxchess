@@ -28,7 +28,7 @@ pieces. The on-screen board is optional, and you can hide it.
 - 🎙️ **Speak your moves**, the way you would say them: “e four”, “knight to f three”,
   “bishop takes c six”, “castle kingside”. Text commands work too.
 - 🔊 **Hear the reply.** Every engine move is announced with its origin and destination
-  (“knight from g8 to f6”), in a natural prerecorded voice.
+  (“knight from g8 to f6”), synthesized on your device in a natural neural voice.
 - 🇬🇧 🇮🇹 **English and Italian**, for recognition, commands and announcements.
 - 🧠 **Stockfish 17.1** in your browser, with adjustable strength (0–20) and response time.
 - 🔒 **Private by design.** Speech is recognized on your device. Audio and transcripts
@@ -52,8 +52,8 @@ pieces. The on-screen board is optional, and you can hide it.
 ## How to play
 
 1. **Open VoxChess** in desktop Chromium or Firefox. The first launch downloads the chess
-   engine, the voices and the speech models (about 110 MB) and verifies each file. This
-   only happens once.
+   engine, the speech synthesizer, the voices and the speech models (about 130 MB) and
+   verifies each file. This only happens once.
 2. **Set up the game**: pick your language, your color and how you want to give moves,
    then press **Start game** and allow microphone access.
 3. **Speak on your turn.** Try “pawn to e four” in English, or “pedone in e quattro” in
@@ -99,16 +99,16 @@ move read back before it is played.
 
 <img src="docs/screenshots/setup.png" alt="The setup screen: Play chess by voice. Language English, Play as White, Input mode Hands-free, sliders for engine difficulty 8/20, engine response time 350 ms, voice volume 85% and pause between words 45 ms, checkboxes for automatic microphone gain and confirm my moves, and a Start game button" width="900">
 
-| Setting                                    | What it does                                                                                                                                                                          |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Language**                               | English or Italiano: what you speak and what you hear.                                                                                                                                |
-| **Play as**                                | White or Black.                                                                                                                                                                       |
-| **Input mode**                             | **Hands-free** listens on its own and detects when you stop speaking. **Push to talk** listens only while you hold the button or <kbd>Space</kbd>. **Text** turns the microphone off. |
-| **Engine difficulty**                      | Stockfish's Skill Level, from 0 to 20.                                                                                                                                                |
-| **Engine response time**                   | How long the engine thinks per move, from 100 ms to 1.5 s.                                                                                                                            |
-| **Voice volume** / **Pause between words** | How the announcements sound.                                                                                                                                                          |
-| **Automatic microphone gain**              | Lets the browser even out your microphone level.                                                                                                                                      |
-| **Confirm my moves**                       | Reads every move back before it is played.                                                                                                                                            |
+| Setting                       | What it does                                                                                                                                                                          |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Language**                  | English or Italiano: what you speak and what you hear.                                                                                                                                |
+| **Play as**                   | White or Black.                                                                                                                                                                       |
+| **Input mode**                | **Hands-free** listens on its own and detects when you stop speaking. **Push to talk** listens only while you hold the button or <kbd>Space</kbd>. **Text** turns the microphone off. |
+| **Engine difficulty**         | Stockfish's Skill Level, from 0 to 20.                                                                                                                                                |
+| **Engine response time**      | How long the engine thinks per move, from 100 ms to 1.5 s.                                                                                                                            |
+| **Voice volume**              | How loud the synthesized announcements play.                                                                                                                                          |
+| **Automatic microphone gain** | Lets the browser even out your microphone level.                                                                                                                                      |
+| **Confirm my moves**          | Reads every move back before it is played.                                                                                                                                            |
 
 ## Playing on a physical board
 
@@ -154,7 +154,7 @@ flowchart LR
     Resolver --> Session[Game session]
     Session --> Engine[Stockfish]
     Engine --> Session
-    Session --> Voice[Prerecorded voice]
+    Session --> Voice[sanoTTS on-device synthesis]
     Voice -->|finished speaking| Mic
 ```
 
@@ -168,9 +168,10 @@ flowchart LR
 - **Thinking.** The single-threaded build of [Stockfish 17.1](https://github.com/nmrugg/stockfish.js)
   runs in its own worker. Every move it returns is checked against the legal moves
   before it is applied.
-- **Speaking.** Announcements are stitched together from short clips generated ahead of
-  time with [ElevenLabs](https://elevenlabs.io) and checked with Whisper, so they sound
-  natural and need no speech synthesis at runtime.
+- **Speaking.** Announcements are synthesized in the browser with
+  [sanoTTS](https://github.com/Ampixa/sanoTTS), a tiny neural text-to-speech engine running
+  in WebAssembly. The runtime and English/Italian voices are served from the app and
+  cached for offline play; no audio leaves the tab.
 - **Static and offline.** The site is plain static files. A service worker caches each
   asset after checking its size and SHA-256 digest. No cross-origin isolation headers
   are needed, so it runs on any HTTPS host, GitHub Pages included.
@@ -187,7 +188,7 @@ the app's own origin.
 
 ```sh
 npm ci --ignore-scripts
-npm run assets    # download models and engine, verify the committed voice clips
+npm run assets    # download models, engine, speech runtime and voices
 npm run assets:verify
 npm run dev       # dev server with hot reload
 npm run build     # type-check, then build the static site into dist/
@@ -231,7 +232,7 @@ Stockfish's corresponding source alongside the engine.
 - [Microphone and endpointing](docs/microphone.md)
 - [Recognition benchmark and known limitations](docs/asr-benchmark.md)
 - [Chess and engine](docs/chess-engine.md)
-- [Speech assets and playback](docs/speech-audio.md)
+- [Speech synthesis and playback](docs/speech-audio.md)
 - [Browser compatibility and manual testing](docs/browser-compatibility.md)
 - [Asset licensing and corresponding source](docs/licenses.md)
 
@@ -247,6 +248,8 @@ versions and sources.
   [vosk-browser](https://github.com/lichess-org/vosk-browser) worker (Apache-2.0)
 - Voice activity detection: [Silero VAD](https://github.com/snakers4/silero-vad) (MIT) via
   [vad-web](https://github.com/ricky0123/vad) (ISC)
-- Voices: generated with [ElevenLabs](https://elevenlabs.io), voices George and MarcoTrox (see [speech assets](docs/speech-audio.md))
+- Voices: [sanoTTS](https://github.com/Ampixa/sanoTTS) English `amy` and Italian
+  `italian` neural voices, running locally in WebAssembly (GPL-3.0-or-later; see
+  [speech synthesis](docs/speech-audio.md))
 - Rules: [chess.js](https://github.com/jhlywa/chess.js) (BSD-2-Clause)
 - Pieces: Colin M.L. Burnett (CC BY-SA 3.0)
