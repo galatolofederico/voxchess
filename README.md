@@ -97,14 +97,14 @@ move read back before it is played.
 
 ## Setting up a game
 
-<img src="docs/screenshots/setup.png" alt="The setup screen: Play chess by voice. Language English, Play as White, Input mode Hands-free, sliders for engine difficulty 8/20, engine response time 350 ms, voice volume 85% and pause between words 45 ms, checkboxes for automatic microphone gain and confirm my moves, and a Start game button" width="900">
+<img src="docs/screenshots/setup.png" alt="The setup screen: Play chess by voice. Language English, Play as White, Input mode Hands-free, sliders for engine strength 1600 Elo, engine response time 350 ms, voice volume 85% and pause between words 45 ms, checkboxes for automatic microphone gain and confirm my moves, and a Start game button" width="900">
 
 | Setting                       | What it does                                                                                                                                                                          |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Language**                  | English or Italiano: what you speak and what you hear.                                                                                                                                |
 | **Play as**                   | White or Black.                                                                                                                                                                       |
 | **Input mode**                | **Hands-free** listens on its own and detects when you stop speaking. **Push to talk** listens only while you hold the button or <kbd>Space</kbd>. **Text** turns the microphone off. |
-| **Engine difficulty**         | Stockfish's Skill Level, from 0 to 20.                                                                                                                                                |
+| **Engine strength**           | Stockfish's estimated Elo, from 1320 to 3190.                                                                                                                                         |
 | **Engine response time**      | How long the engine thinks per move, from 100 ms to 1.5 s.                                                                                                                            |
 | **Voice volume**              | How loud the synthesized announcements play.                                                                                                                                          |
 | **Automatic microphone gain** | Lets the browser even out your microphone level.                                                                                                                                      |

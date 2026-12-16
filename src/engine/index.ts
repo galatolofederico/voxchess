@@ -1,4 +1,5 @@
 import { ChessGame } from "../chess";
+import { ENGINE_ELO_MAX, ENGINE_ELO_MIN } from "../contracts";
 import type {
   ChessEngine,
   Position,
@@ -22,7 +23,7 @@ interface Connection {
   worker: UciWorker;
   waiter?: ResponseWaiter;
   ready?: Promise<void>;
-  skill?: number;
+  elo?: number;
   lastPosition?: Position;
   progress?: ProgressCallback;
 }
@@ -232,9 +233,14 @@ export class StockfishEngine implements ChessEngine {
   ): Promise<string | null> {
     signal?.throwIfAborted();
     const go = goCommand(options);
-    const skill = options.skillLevel ?? 20;
-    if (!Number.isInteger(skill) || skill < 0 || skill > 20) {
-      throw new RangeError("Stockfish skill must be an integer from 0 to 20.");
+    const { elo } = options;
+    if (
+      elo !== undefined &&
+      (!Number.isInteger(elo) || elo < ENGINE_ELO_MIN || elo > ENGINE_ELO_MAX)
+    ) {
+      throw new RangeError(
+        `Stockfish Elo must be an integer from ${ENGINE_ELO_MIN} to ${ENGINE_ELO_MAX}.`,
+      );
     }
 
     const connection = this.connect();
@@ -253,8 +259,15 @@ export class StockfishEngine implements ChessEngine {
     ) {
       commands.push("ucinewgame");
     }
-    if (connection.skill !== skill) {
-      commands.push(`setoption name Skill Level value ${skill}`);
+    if (connection.elo !== elo) {
+      if (elo === undefined) {
+        commands.push("setoption name UCI_LimitStrength value false");
+      } else {
+        commands.push(
+          "setoption name UCI_LimitStrength value true",
+          `setoption name UCI_Elo value ${elo}`,
+        );
+      }
     }
     if (commands.length) {
       await this.request(
@@ -262,7 +275,7 @@ export class StockfishEngine implements ChessEngine {
         [...commands, "isready"],
         (line) => line === "readyok",
       );
-      connection.skill = skill;
+      connection.elo = elo;
       signal?.throwIfAborted();
     }
 

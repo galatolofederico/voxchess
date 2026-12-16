@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { FormEvent } from "react";
+import { ENGINE_ELO_MAX, ENGINE_ELO_MIN } from "../contracts";
 import type { ChessMove, Color, Language } from "../contracts";
 import { assetUrl } from "../contracts/assets";
 import {
@@ -304,13 +305,13 @@ function SetupForm({ settings, update, start, error }: SetupFormProps) {
       </label>
       <div className="vx-grid">
         <Slider
-          label={t.difficulty}
-          min={0}
-          max={20}
-          step={1}
-          value={settings.skillLevel}
-          suffix=" / 20"
-          update={(value) => set("skillLevel", value)}
+          label={t.strength}
+          min={ENGINE_ELO_MIN}
+          max={ENGINE_ELO_MAX}
+          step={10}
+          value={settings.elo}
+          suffix=" Elo"
+          update={(value) => set("elo", value)}
         />
         <Slider
           label={t.responseTime}

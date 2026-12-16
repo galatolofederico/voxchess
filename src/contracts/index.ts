@@ -1,6 +1,10 @@
 export type Language = "en" | "it";
 export type Color = "w" | "b";
 
+/** Stockfish's estimated Elo range for UCI_LimitStrength + UCI_Elo. */
+export const ENGINE_ELO_MIN = 1320;
+export const ENGINE_ELO_MAX = 3190;
+
 /** Reports loading progress as a fraction from 0 to 1. */
 export type ProgressCallback = (fraction: number) => void;
 
@@ -65,7 +69,8 @@ export type Resolution =
 export interface SearchOptions {
   moveTimeMs?: number;
   depth?: number;
-  skillLevel?: number;
+  /** Estimated Elo for Stockfish's strength limit; omit for full strength. */
+  elo?: number;
 }
 
 export interface ChessEngine {

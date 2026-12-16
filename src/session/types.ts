@@ -15,7 +15,7 @@ export type SessionState =
 export interface GameSettings {
   language: Language;
   color: Color;
-  skillLevel: number;
+  elo: number;
   moveTimeMs: number;
   volume: number;
   inputMode: "hands-free" | "push-to-talk" | "text";
@@ -26,7 +26,7 @@ export interface GameSettings {
 export const defaultSettings: GameSettings = {
   language: "en",
   color: "w",
-  skillLevel: 8,
+  elo: 1600,
   moveTimeMs: 350,
   volume: 0.85,
   inputMode: "hands-free",

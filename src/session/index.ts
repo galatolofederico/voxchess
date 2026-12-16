@@ -536,7 +536,7 @@ export class ChessSession {
           position,
           {
             moveTimeMs: this.settings.moveTimeMs,
-            skillLevel: this.settings.skillLevel,
+            elo: this.settings.elo,
           },
           signal,
         );

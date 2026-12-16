@@ -51,12 +51,15 @@ describe("StockfishEngine", () => {
     const [worker] = workers;
     expect(worker.commands).toEqual(["uci", "ucinewgame", "isready"]);
 
-    const first = engine.bestMove(position, { moveTimeMs: 180, skillLevel: 6 });
+    const first = engine.bestMove(position, { moveTimeMs: 180, elo: 1600 });
     const second = engine.bestMove(position, { depth: 2 });
     await vi.waitFor(() => {
       expect(worker.commands).toContain("go movetime 180");
     });
-    expect(worker.commands).toContain("setoption name Skill Level value 6");
+    expect(worker.commands).toContain(
+      "setoption name UCI_LimitStrength value true",
+    );
+    expect(worker.commands).toContain("setoption name UCI_Elo value 1600");
     expect(worker.commands).not.toContain("go depth 2");
     expect(worker.commands).toContain(
       `position fen ${position.initialFen} moves e2e4`,
@@ -65,8 +68,26 @@ describe("StockfishEngine", () => {
     worker.emit("info depth 2\nbestmove e7e5 ponder g1f3");
     await expect(first).resolves.toBe("e7e5");
     await vi.waitFor(() => expect(worker.commands).toContain("go depth 2"));
+    expect(worker.commands).toContain(
+      "setoption name UCI_LimitStrength value false",
+    );
     worker.emit("bestmove c7c5");
     await expect(second).resolves.toBe("c7c5");
+    engine.dispose();
+  });
+
+  it("validates the estimated Elo range", async () => {
+    const { engine } = createEngine();
+    const position = new ChessGame().position();
+    await expect(
+      engine.bestMove(position, { depth: 1, elo: 1319 }),
+    ).rejects.toThrow(RangeError);
+    await expect(
+      engine.bestMove(position, { depth: 1, elo: 3191 }),
+    ).rejects.toThrow(RangeError);
+    await expect(
+      engine.bestMove(position, { depth: 1, elo: 1600.5 }),
+    ).rejects.toThrow(RangeError);
     engine.dispose();
   });
 
