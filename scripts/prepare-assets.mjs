@@ -43,5 +43,7 @@ if (process.argv.includes("--native-only")) process.exit(0);
 const { prepareVoskAssets } = await import("./prepare-vosk.mjs");
 await prepareVoskAssets();
 
-// Speech clips are committed under public/audio; see docs/speech-audio.md.
+const { prepareTtsAssets } = await import("./prepare-tts.mjs");
+await prepareTtsAssets();
+
 await import("./verify-assets.mjs");

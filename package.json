@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "assets": "node scripts/prepare-assets.mjs",
-    "assets:verify": "node scripts/verify-assets.mjs"
+    "assets:verify": "node scripts/verify-assets.mjs",
+    "assets:tts": "node scripts/prepare-tts.mjs"
   },
   "dependencies": {
     "@huggingface/transformers": "3.7.2",
@@ -23,6 +24,7 @@
     "chess.js": "1.4.0",
     "react": "19.1.1",
     "react-dom": "19.1.1",
+    "sanotts-web": "0.4.0",
     "stockfish": "17.1.0"
   },
   "devDependencies": {

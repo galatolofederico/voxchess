@@ -2,15 +2,14 @@ import { resolve } from "node:path";
 import {
   engineAssets,
   inspectAsset,
-  languages,
-  readAudioAssets,
+  readTtsAssets,
   vadAssets,
 } from "./asset-inventory.mjs";
 import { voskAssetPaths } from "./prepare-vosk.mjs";
 
 export async function runtimeInventory(root) {
   const groups = await Promise.all([
-    ...languages.map((language) => readAudioAssets(root, language)),
+    readTtsAssets(root),
     Promise.all(engineAssets.map((path) => inspectAsset(root, path, "engine"))),
     Promise.all(vadAssets.map((path) => inspectAsset(root, path, "model"))),
     Promise.all(
